@@ -1,4 +1,4 @@
-# [College Town Home Sales Site]
+# College Town Home Sales Site
 
 ## Live site
 
@@ -10,7 +10,7 @@ The first figure shows the median sale price of each city's sales of $10,000 or 
 
 ## Tools we used
 
-Anthropic. (2026). *Claude* [Large language model]. https://claude.ai
+Anthropic. (2026). *Claude* [Haiku 5.5]. https://claude.ai
 
 ## Citation
 
