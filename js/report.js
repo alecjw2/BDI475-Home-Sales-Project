@@ -82,6 +82,8 @@
     document.getElementById('q6-answer').textContent = message;
     document.getElementById('q7-answer').textContent = message;
     document.getElementById('q8-answer').textContent = message;
+    document.getElementById('q9-answer').textContent = message;
+    document.getElementById('q10-answer').textContent = message;
   }
 
   // Returns every item tied for the highest (or lowest) value of `key`.
@@ -405,7 +407,12 @@
 
   // Shareable settings: the Question 7 and 8 inputs are kept in the page address, for example
   // ?beds=3&min=10000&max=400000, so a copied link opens with the same settings.
-  var SETTING_PARAMS = { 'q7-beds': 'beds', 'q8-min': 'min', 'q8-max': 'max' };
+  // Questions 9 and 10 add city, year, campus, budget and minbeds, for example ?city=Gainesville%2C+FL&year=2025.
+  var SETTING_PARAMS = {
+    'q7-beds': 'beds', 'q8-min': 'min', 'q8-max': 'max',
+    'q9-city': 'city', 'q9-year': 'year',
+    'q10-campus': 'campus', 'q10-budget': 'budget', 'q10-beds': 'minbeds'
+  };
 
   // Copies the input values into the address, leaving any other parameters as they are.
   function saveSettingsToUrl() {
@@ -417,14 +424,20 @@
     window.history.replaceState(null, '', window.location.pathname + '?' + query + window.location.hash);
   }
 
-  // Fills the inputs from the address. A value that is not a number is ignored.
+  // Fills the inputs from the address. A number input ignores a value that is not a number. A dropdown
+  // ignores a value that is not one of its choices.
   function loadSettingsFromUrl() {
     var params = new URLSearchParams(window.location.search);
     Object.keys(SETTING_PARAMS).forEach(function (id) {
       var raw = params.get(SETTING_PARAMS[id]);
       if (raw === null) return;
       raw = raw.trim();
-      if (raw === '' || !isNaN(Number(raw))) document.getElementById(id).value = raw;
+      var node = document.getElementById(id);
+      if (node.tagName === 'SELECT') {
+        if (Array.prototype.some.call(node.options, function (o) { return o.value === raw; })) node.value = raw;
+      } else if (raw === '' || !isNaN(Number(raw))) {
+        node.value = raw;
+      }
     });
   }
 
@@ -555,6 +568,115 @@
         days(fast[0].median) + ' days each, for ' + range + '.';
   }
 
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'];
+
+  // Question 9 uses every row with a sale_date: city, year and month (0 to 11) of the sale.
+  var q9 = { records: [], cities: [] };
+  // Question 10 uses every valid-price sale: campus area, miles to campus, price and bedrooms.
+  var q10 = { records: [], campuses: [] };
+
+  // Question 9: sales per month for one city and year, every row with a sale date.
+  function drawQ9() {
+    var answer = document.getElementById('q9-answer');
+    var list = document.getElementById('q9-bars');
+    var city = document.getElementById('q9-city').value;
+    var raw = document.getElementById('q9-year').value.trim();
+    clearList(list);
+    var year = Number(raw);
+    if (raw === '' || !Number.isInteger(year)) {
+      answer.textContent = 'Enter a whole year, such as 2025, to see the answer.';
+      return;
+    }
+
+    var counts = MONTHS.map(function () { return 0; });
+    q9.records.forEach(function (r) {
+      if (r.city === city && r.year === year) counts[r.month]++;
+    });
+    var total = counts.reduce(function (a, b) { return a + b; }, 0);
+    var max = Math.max.apply(null, counts);
+
+    MONTHS.forEach(function (month, i) {
+      var li = el('li');
+      li.appendChild(el('span', 'label', month));
+      var track = el('span', 'track');
+      var fill = el('span', 'fill');
+      fill.style.width = (max > 0 ? counts[i] / max * 100 : 0).toFixed(2) + '%';
+      track.appendChild(fill);
+      li.appendChild(track);
+      li.appendChild(el('span', 'value', number(counts[i])));
+      list.appendChild(li);
+    });
+
+    if (total === 0) {
+      answer.textContent = 'No sales in ' + city + ' have a sale date in ' + year + '.';
+      return;
+    }
+    var top = [];
+    MONTHS.forEach(function (month, i) { if (counts[i] === max) top.push(month); });
+    var prefix = 'In ' + city + ' in ' + year + ', ';
+    answer.textContent = top.length === 1
+      ? prefix + top[0] + ' has the most sales: ' + number(max) + ' of the ' + number(total) + ' sales with a sale date that year.'
+      : prefix + joinNames(top) + ' tie for the most sales: ' + number(max) + ' each, out of ' +
+        number(total) + ' sales with a sale date that year.';
+  }
+
+  // Question 10: median miles to campus for one campus area, a maximum budget and a minimum bedroom count.
+  function drawQ10() {
+    var answer = document.getElementById('q10-answer');
+    var list = document.getElementById('q10-bars');
+    var campus = document.getElementById('q10-campus').value;
+    var budgetRaw = document.getElementById('q10-budget').value.trim();
+    var bedsRaw = document.getElementById('q10-beds').value.trim();
+    clearList(list);
+    var budget = Number(budgetRaw);
+    var minBeds = Number(bedsRaw);
+    if (budgetRaw === '' || isNaN(budget)) {
+      answer.textContent = 'Enter a maximum budget in dollars, such as 400000, to see the answer.';
+      return;
+    }
+    if (bedsRaw === '' || !Number.isInteger(minBeds) || minBeds < 0) {
+      answer.textContent = 'Enter a whole number of bedrooms, such as 3, to see the answer.';
+      return;
+    }
+
+    // The price scope always applies, so a budget above $5,000,000 is capped there.
+    var hi = Math.min(budget, MAX_PRICE);
+    var miles = [];
+    var bands = [];
+    for (var b = 0; b < 16; b++) bands.push(0);
+    q10.records.forEach(function (r) {
+      if (r.campus === campus && r.price >= MIN_PRICE && r.price <= hi && r.beds >= minBeds) {
+        miles.push(r.miles);
+        bands[Math.min(15, Math.floor(r.miles))]++;
+      }
+    });
+    var maxBand = Math.max.apply(null, bands);
+
+    bands.forEach(function (count, b) {
+      var li = el('li');
+      li.appendChild(el('span', 'label', b + ' to ' + (b + 1) + ' miles'));
+      var track = el('span', 'track');
+      var fill = el('span', 'fill');
+      fill.style.width = (maxBand > 0 ? count / maxBand * 100 : 0).toFixed(2) + '%';
+      track.appendChild(fill);
+      li.appendChild(track);
+      li.appendChild(el('span', 'value', number(count)));
+      list.appendChild(li);
+    });
+
+    var capNote = budget > MAX_PRICE
+      ? ' The budget is capped at $5,000,000, so no sale above that is counted.' : '';
+    var conditions = 'sales at ' + campus + ' priced from $10,000 to ' + money(hi) +
+      ' with at least ' + bedroomsText(minBeds);
+    if (miles.length === 0) {
+      answer.textContent = 'No ' + conditions + '.' + capNote;
+      return;
+    }
+    answer.textContent = 'The median distance to campus is ' + median(miles).toFixed(2) +
+      ' miles, based on ' + number(miles.length) + ' ' + conditions + '.' + capNote;
+  }
+
   fetch(DATA_URL)
     .then(function (response) {
       if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -572,8 +694,9 @@
       var iContract = header.indexOf('contract_date');
       var iTax = header.indexOf('tax_annual_amount');
       var iBeds = header.indexOf('beds');
+      var iMiles = header.indexOf('miles_to_campus');
       if (iCity < 0 || iState < 0 || iPrice < 0 || iSale < 0 || iUni < 0 ||
-          iList < 0 || iContract < 0 || iTax < 0 || iBeds < 0) throw new Error('missing columns');
+          iList < 0 || iContract < 0 || iTax < 0 || iBeds < 0 || iMiles < 0) throw new Error('missing columns');
 
       var allPrices = {};   // every row, for Question 2 and Question 3
       var validPrices = {}; // valid prices only, for Questions 1, 3 and 4
@@ -583,6 +706,8 @@
       var taxBlank = 0, taxFailed = 0;                // valid-price rows left out of Question 6
       var totals = { rows: 0, under: 0, zero: 0, over: 0 };
       var q78Records = []; // valid-price sales, for Questions 7 and 8: city, beds, price, days on market
+      var q9Records = [];  // every row with a sale date, for Question 9: city, year, month
+      var q10Records = []; // valid-price sales, for Question 10: campus area, miles, price, beds
 
       for (var r = 1; r < rows.length; r++) {
         var row = rows[r];
@@ -597,9 +722,17 @@
             (campusDays[campus] = campusDays[campus] || []).push(days);
           }
         }
+        var name = row[iCity].trim() + ', ' + row[iState].trim();
+        // Question 9: every row with a sale date, whatever its price.
+        if (row[iSale]) {
+          var saleYear = parseInt(row[iSale].slice(0, 4), 10);
+          var saleMonth = parseInt(row[iSale].slice(5, 7), 10);
+          if (!isNaN(saleYear) && saleMonth >= 1 && saleMonth <= 12) {
+            q9Records.push({ city: name, year: saleYear, month: saleMonth - 1 });
+          }
+        }
         var price = parseFloat(row[iPrice]);
         if (isNaN(price)) continue;
-        var name = row[iCity].trim() + ', ' + row[iState].trim();
         totals.rows++;
         if (price < MIN_PRICE) totals.under++;
         if (price === 0) totals.zero++;
@@ -608,6 +741,9 @@
         if (price >= MIN_PRICE && price <= MAX_PRICE) {
           (validPrices[name] = validPrices[name] || []).push(price);
           q78Records.push({ city: name, beds: parseFloat(row[iBeds]), price: price, dom: dom });
+          q10Records.push({
+            campus: campus, miles: parseFloat(row[iMiles]), price: price, beds: parseFloat(row[iBeds])
+          });
           var year = row[iSale].slice(0, 4);
           if (year === '2024' || year === '2025') {
             campusYear[campus] = campusYear[campus] || {};
@@ -704,12 +840,32 @@
 
       // Questions 7 and 8: answered on load, and again whenever an input changes.
       q78 = { records: q78Records, cities: Object.keys(allPrices).sort() };
+      q9.records = q9Records;
+      q9.cities = Object.keys(q9Records.reduce(function (set, r) { set[r.city] = true; return set; }, {})).sort();
+      q10.records = q10Records;
+      q10.campuses = Object.keys(q10Records.reduce(function (set, r) { set[r.campus] = true; return set; }, {})).sort();
+
+      // Fill the Question 9 and 10 dropdowns, then set the defaults. The address can change them below.
+      var citySelect = document.getElementById('q9-city');
+      q9.cities.forEach(function (name) { citySelect.appendChild(el('option', null, name)); });
+      citySelect.value = 'Gainesville, FL';
+      var campusSelect = document.getElementById('q10-campus');
+      q10.campuses.forEach(function (name) { campusSelect.appendChild(el('option', null, name)); });
+      campusSelect.value = 'University of Florida';
+
       loadSettingsFromUrl();
       drawQ7();
       drawQ8();
+      drawQ9();
+      drawQ10();
       document.getElementById('q7-beds').addEventListener('input', function () { saveSettingsToUrl(); drawQ7(); });
       document.getElementById('q8-min').addEventListener('input', function () { saveSettingsToUrl(); drawQ8(); });
       document.getElementById('q8-max').addEventListener('input', function () { saveSettingsToUrl(); drawQ8(); });
+      document.getElementById('q9-city').addEventListener('change', function () { saveSettingsToUrl(); drawQ9(); });
+      document.getElementById('q9-year').addEventListener('input', function () { saveSettingsToUrl(); drawQ9(); });
+      document.getElementById('q10-campus').addEventListener('change', function () { saveSettingsToUrl(); drawQ10(); });
+      document.getElementById('q10-budget').addEventListener('input', function () { saveSettingsToUrl(); drawQ10(); });
+      document.getElementById('q10-beds').addEventListener('input', function () { saveSettingsToUrl(); drawQ10(); });
     })
     .catch(function () {
       showError('The page could not load the data file. Try reloading the page.');

@@ -135,6 +135,45 @@
       </p>
       <ol class="dot-list" id="q8-bars"></ol>
     </section>
+
+    <section class="question" id="q9" aria-labelledby="q9-title">
+      <h2 id="q9-title">Question 9: For a selected city and year, how many sales were recorded in each month, January to December?</h2>
+      <div class="controls">
+        <label for="q9-city">City</label>
+        <select id="q9-city"></select>
+        <label for="q9-year">Year</label>
+        <input type="number" id="q9-year" min="1" step="1" value="2025" inputmode="numeric">
+      </div>
+      <p class="answer" id="q9-answer" role="status">Loading the data…</p>
+      <p class="note">
+        Rule: all rows that have a sale_date, with no price rule. The year and month come from sale_date.
+        Each month shows how many sales closed in that month, with the bar length on one scale from 0 to
+        the busiest month. A city is a city and state together, as in Gainesville, FL. If months tie for
+        the most sales, all of them are named.
+      </p>
+      <ol class="bars" id="q9-bars"></ol>
+    </section>
+
+    <section class="question" id="q10" aria-labelledby="q10-title">
+      <h2 id="q10-title">Question 10: For a selected campus area, maximum budget, and minimum number of bedrooms, what is the median distance to campus, and how many sales meet the conditions?</h2>
+      <div class="controls">
+        <label for="q10-campus">Campus area</label>
+        <select id="q10-campus"></select>
+        <label for="q10-budget">Maximum budget ($)</label>
+        <input type="number" id="q10-budget" min="0" step="1" value="400000">
+        <label for="q10-beds">Minimum bedrooms</label>
+        <input type="number" id="q10-beds" min="0" step="1" value="3" inputmode="numeric">
+      </div>
+      <p class="answer" id="q10-answer" role="status">Loading the data…</p>
+      <p class="note">
+        Rule: valid prices only (sale prices from $10,000 to $5,000,000 inclusive), and a sale counts if its
+        sale price is at or below the maximum budget and it has at least the minimum number of bedrooms
+        (both limits included). A budget above $5,000,000 is capped at $5,000,000, so sales above that are never
+        counted. The median is of miles_to_campus, the straight-line distance. The chart counts those sales in
+        one-mile bands, from 0 to 1 mile up to 15 to 16 miles, on one scale.
+      </p>
+      <ol class="bars" id="q10-bars"></ol>
+    </section>
   </main>
 
   <footer>
