@@ -44,6 +44,12 @@ Question 3 is a slope chart. Each line runs from a city's rank with all rows (le
 
 The "Compare two places" section puts two campus areas or cities side by side: number of sales, median and mean sale price, and median days on market. It uses the Explore filters, except the place filter, so each place is counted on its own.
 
+## Insights
+
+The "Insights" section sits above "Data and methods". Each insight answers one question about the data, with a table or chart computed in the browser from the CSV, and the insight's code is in `js/insights.js`. New insights go in that file and as new `<article class="insight">` blocks in the section.
+
+- **Insight #1** asks how repeated street addresses should be handled. It compares the valid-price medians and sales counts under three rules: every row (what Questions 1 to 10 use), a rule that drops only copies of the same sale (same parcel number, sale date and price), and a rule that keeps one row per street address.
+
 ## Data and methods
 
 The "Data and methods" section at the bottom of the page states the rules: the price rule, how days on market is computed (`contract_date` minus `list_date`, never `sale_date`), how missing values are handled for each filter, how map positions were set, and the dataset citation. It also lists the chart type used for each of Questions 1 to 10. Those questions use six chart forms: horizontal bars, paired bars, a slope chart, diverging bars, a box plot and a dot plot.
