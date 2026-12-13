@@ -229,7 +229,12 @@
         prices only (sale prices from $10,000 to $5,000,000 inclusive). Rank 1 is the highest mean.
         A city tied on mean shares a rank.
       </p>
-      <ol class="rank-list" id="q3-list"></ol>
+      <p class="legend" aria-hidden="true">
+        <span class="swatch swatch-up"></span> Moved up
+        <span class="swatch swatch-down"></span> Moved down
+        <span class="swatch swatch-same"></span> Same rank
+      </p>
+      <div class="slope" id="q3-list"></div>
     </section>
 
     <section class="question" id="q4" aria-labelledby="q4-title">
@@ -407,7 +412,7 @@
         <tbody>
           <tr><td>1. Highest median sale price</td><td>Horizontal bar chart</td></tr>
           <tr><td>2. Mean above median</td><td>Paired horizontal bars (median and mean)</td></tr>
-          <tr><td>3. Rank changes</td><td>Ranked list (no chart)</td></tr>
+          <tr><td>3. Rank changes</td><td>Slope chart (rank lines), with a table</td></tr>
           <tr><td>4. Change in median, 2024 to 2025</td><td>Diverging bar chart</td></tr>
           <tr><td>5. Days on market by campus area</td><td>Box plot</td></tr>
           <tr><td>6. Tax as a percent of price</td><td>Dot plot</td></tr>
@@ -418,8 +423,8 @@
         </tbody>
       </table>
       <p class="note">
-        Questions 1 to 10 use five different chart forms: horizontal bars, paired bars, diverging bars, a box plot
-        and a dot plot. That is more than the three the project asked for.
+        Questions 1 to 10 use six different chart forms: horizontal bars, paired bars, a slope chart, diverging
+        bars, a box plot and a dot plot. That is more than the three the project asked for.
       </p>
 
       <h3>Citation</h3>

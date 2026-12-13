@@ -313,24 +313,112 @@
   }
 
   // Question 3: rank cities by mean with all rows, then by mean with valid prices.
+  // Question 3 as a slope chart. Each line runs from a city's rank with all rows (left) to its rank
+  // with valid prices (right). Lines that moved up are blue, lines that moved down are red, and
+  // lines that stayed put are grey. Each row is one rank place, so the chart reads top to bottom.
   function drawQ3(items) {
-    var list = document.getElementById('q3-list');
-    items.forEach(function (c) {
-      var li = el('li');
-      var change = c.allRank - c.validRank; // positive means the city moved up
-      if (change !== 0) li.className = 'moved';
-      li.appendChild(el('span', 'label', c.name));
+    var box = document.getElementById('q3-list');
+    clearList(box);
+    var ns = 'http://www.w3.org/2000/svg';
+    var W = 360, rowH = 24, top = 34, n = items.length;
+    var H = top + n * rowH + 8;
+    var xL = 150, xR = 210;
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Slope chart of each city\'s rank by mean sale price, with all rows on the left ' +
+      'and valid prices only on the right. The table below gives each rank and mean.');
+    svg.setAttribute('class', 'slope-svg');
 
-      var detail = el('span', 'detail');
-      detail.appendChild(el('span', null, 'All rows: rank ' + c.allRank + ', mean ' + money(c.allMean)));
-      detail.appendChild(el('span', null, 'Valid prices: rank ' + c.validRank + ', mean ' + money(c.validMean)));
-      li.appendChild(detail);
+    var svgText = function (x, y, content, anchor, className) {
+      var t = document.createElementNS(ns, 'text');
+      t.setAttribute('x', x);
+      t.setAttribute('y', y);
+      t.setAttribute('text-anchor', anchor);
+      if (className) t.setAttribute('class', className);
+      t.textContent = content;
+      return t;
+    };
+    svg.appendChild(svgText(xL, 16, 'All rows', 'end', 'slope-head'));
+    svg.appendChild(svgText(xR, 16, 'Valid prices', 'start', 'slope-head'));
+    svg.appendChild(svgText(xL, 28, 'rank and city', 'end', 'slope-sub'));
+    svg.appendChild(svgText(xR, 28, 'rank and city', 'start', 'slope-sub'));
 
-      var text = change === 0 ? 'No change' :
-        (change > 0 ? 'Up ' : 'Down ') + Math.abs(change) + (Math.abs(change) === 1 ? ' place' : ' places');
-      li.appendChild(el('span', 'change', text));
-      list.appendChild(li);
+    // Ties share a rank, so tied cities are spread a little apart to keep their labels readable.
+    var rowY = function (rank, index, total) {
+      var base = top + (rank - 1) * rowH + rowH / 2;
+      return base + (index - (total - 1) / 2) * 11;
+    };
+    var countAt = function (key, rank) {
+      return items.filter(function (c) { return c[key] === rank; }).length;
+    };
+    var seenAll = {}, seenValid = {};
+    var placed = items.map(function (c) {
+      var ia = seenAll[c.allRank] || 0, iv = seenValid[c.validRank] || 0;
+      seenAll[c.allRank] = ia + 1;
+      seenValid[c.validRank] = iv + 1;
+      return {
+        c: c,
+        yL: rowY(c.allRank, ia, countAt('allRank', c.allRank)),
+        yR: rowY(c.validRank, iv, countAt('validRank', c.validRank))
+      };
     });
+    // Moved lines are drawn last, so they sit on top of the grey ones.
+    placed.sort(function (a, b) { return (b.c.allRank === b.c.validRank) - (a.c.allRank === a.c.validRank); });
+    placed.forEach(function (p) {
+      var c = p.c;
+      var change = c.allRank - c.validRank; // positive means the city moved up
+      var kind = change > 0 ? 'up' : change < 0 ? 'down' : 'same';
+      var g = document.createElementNS(ns, 'g');
+      var title = document.createElementNS(ns, 'title');
+      title.textContent = c.name + ': all rows rank ' + c.allRank + ' (mean ' + money(c.allMean) + '); valid prices rank ' +
+        c.validRank + ' (mean ' + money(c.validMean) + ').';
+      g.appendChild(title);
+      var line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', xL + 4);
+      line.setAttribute('y1', p.yL.toFixed(1));
+      line.setAttribute('x2', xR - 4);
+      line.setAttribute('y2', p.yR.toFixed(1));
+      line.setAttribute('class', 'slope-line ' + kind);
+      g.appendChild(line);
+      [[xL + 4, p.yL], [xR - 4, p.yR]].forEach(function (pt) {
+        var dot = document.createElementNS(ns, 'circle');
+        dot.setAttribute('cx', pt[0]);
+        dot.setAttribute('cy', pt[1].toFixed(1));
+        dot.setAttribute('r', 3);
+        dot.setAttribute('class', 'slope-dot ' + kind);
+        g.appendChild(dot);
+      });
+      g.appendChild(svgText(xL - 10, (p.yL + 4).toFixed(1), c.allRank + '  ' + c.name, 'end', 'slope-label ' + kind));
+      g.appendChild(svgText(xR + 10, (p.yR + 4).toFixed(1), c.validRank + '  ' + c.name, 'start', 'slope-label ' + kind));
+      svg.appendChild(g);
+    });
+    box.appendChild(svg);
+
+    // The same numbers as text, in the order of the all-rows rank.
+    var table = el('table', 'results q3-table');
+    var head = el('thead');
+    var headRow = el('tr');
+    ['City', 'Rank, all rows to valid prices', 'Mean, all rows', 'Mean, valid prices'].forEach(function (label) {
+      var th = el('th', null, label);
+      th.setAttribute('scope', 'col');
+      headRow.appendChild(th);
+    });
+    head.appendChild(headRow);
+    table.appendChild(head);
+    var tbody = el('tbody');
+    items.forEach(function (c) {
+      var tr = el('tr');
+      var th = el('th', null, c.name);
+      th.setAttribute('scope', 'row');
+      tr.appendChild(th);
+      tr.appendChild(el('td', null, c.allRank + ' to ' + c.validRank));
+      tr.appendChild(el('td', null, money(c.allMean)));
+      tr.appendChild(el('td', null, money(c.validMean)));
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    box.appendChild(table);
   }
 
   function answerQ3(items) {
@@ -691,14 +779,16 @@
   // ---- Explore: site-wide filters, key numbers, map, sales per year, sortable table ----
   // Every sale here has a valid price (the price rule), so each filter only narrows that set.
   var ex = {
-    records: [], places: { campus: [], city: [] }, bounds: {}, years: [],
+    records: [], places: { campus: [], city: [] }, years: [],
     areaMax: 0, sortKey: 'count', sortDir: 'desc'
   };
   var FEATURES = ['garage', 'basement', 'fireplace'];
   var FEATURE_IDS = { garage: 'f-garage', basement: 'f-basement', fireplace: 'f-fireplace' };
   var PLACE_TYPES = { campus: 'campus areas', city: 'cities' };
   var SORT_KEYS = ['name', 'count', 'median', 'mean', 'dom'];
-  var COS_LAT = Math.cos(38 * Math.PI / 180); // stretches longitude so map shapes look right
+  // The map box: img/us-outline.svg is drawn over exactly this longitude and latitude range
+  // (see scripts/make_us_outline.mjs). Keep the two in step.
+  var MAP = { lonMin: -126, lonMax: -66, latMin: 24, latMax: 50 };
 
   function placeOf(level, r) { return level === 'campus' ? r.campus : r.city; }
 
@@ -806,12 +896,11 @@
   function drawMap(f, grouped) {
     var map = document.getElementById('map');
     clearList(map);
-    var b = ex.bounds[f.level];
-    map.style.aspectRatio = String((b.maxLon - b.minLon) * COS_LAT / (b.maxLat - b.minLat));
+    map.appendChild(el('div', 'map-land'));
     ex.places[f.level].forEach(function (p) {
       var count = (grouped[p.name] || []).length;
-      var x = 6 + (p.lon - b.minLon) / (b.maxLon - b.minLon) * 88;
-      var y = 8 + (b.maxLat - p.lat) / (b.maxLat - b.minLat) * 84;
+      var x = (p.lon - MAP.lonMin) / (MAP.lonMax - MAP.lonMin) * 100;
+      var y = (MAP.latMax - p.lat) / (MAP.latMax - MAP.latMin) * 100;
       var pressed = f.loc === p.name;
       var btn = el('button', 'map-point');
       btn.type = 'button';
@@ -1043,15 +1132,6 @@
     };
     ex.places.campus = toPlaces(coordsCampus);
     ex.places.city = toPlaces(coordsCity);
-    ['campus', 'city'].forEach(function (level) {
-      var pts = ex.places[level];
-      ex.bounds[level] = {
-        minLon: Math.min.apply(null, pts.map(function (p) { return p.lon; })),
-        maxLon: Math.max.apply(null, pts.map(function (p) { return p.lon; })),
-        minLat: Math.min.apply(null, pts.map(function (p) { return p.lat; })),
-        maxLat: Math.max.apply(null, pts.map(function (p) { return p.lat; }))
-      };
-    });
 
     // Table sort and place type can come from the address, so read them before the places are filled.
     var sp = new URLSearchParams(window.location.search);
