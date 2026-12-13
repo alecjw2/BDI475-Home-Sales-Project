@@ -14,6 +14,7 @@
   --down: #b3412e;
   --marker-ring: #ffffff;
   --button-bg: #ffffff;
+  --land: #dfe5ec;
 }
 
 :root[data-theme="dark"] {
@@ -30,6 +31,7 @@
   --down: #f0857a;
   --marker-ring: #15181c;
   --button-bg: #242a31;
+  --land: #2e3640;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -47,6 +49,7 @@
     --down: #f0857a;
     --marker-ring: #15181c;
     --button-bg: #242a31;
+    --land: #2e3640;
   }
 }
 
@@ -142,13 +145,21 @@ button {
 .map {
   position: relative;
   width: 100%;
-  aspect-ratio: 2.2 / 1;
+  aspect-ratio: 1000 / 550; /* the same box as img/us-outline.svg */
   min-height: 9rem;
-  background: var(--track);
+  background: var(--bg);
   border: 1px solid var(--rule);
   border-radius: 6px;
   overflow: hidden;
   margin-bottom: 1rem;
+}
+/* The land is the US outline: a solid color, shaped by the SVG used as a mask. */
+.map-land {
+  position: absolute;
+  inset: 0;
+  background: var(--land);
+  -webkit-mask: url("../img/us-outline.svg") center / 100% 100% no-repeat;
+  mask: url("../img/us-outline.svg") center / 100% 100% no-repeat;
 }
 .map-point {
   position: absolute;
@@ -371,6 +382,27 @@ a { color: var(--median); }
 .rank-list .detail span + span { color: var(--muted); }
 .rank-list .change { text-align: right; white-space: nowrap; }
 
+/* Question 3: slope chart of ranks, with a swatch legend and a table of the same numbers. */
+.slope { margin: 0 0 1rem; }
+.slope-svg { display: block; width: 100%; max-width: 36rem; height: auto; margin: 0 auto 1rem; overflow: visible; }
+.slope-head { font-size: 12px; font-weight: 600; fill: var(--text); }
+.slope-sub { font-size: 10px; fill: var(--muted); }
+.slope-label { font-size: 11px; fill: var(--text); }
+.slope-label.up { fill: var(--up); font-weight: 600; }
+.slope-label.down { fill: var(--down); font-weight: 600; }
+.slope-label.same { fill: var(--muted); }
+.slope-line { stroke-width: 2; stroke-linecap: round; }
+.slope-line.up { stroke: var(--up); }
+.slope-line.down { stroke: var(--down); }
+.slope-line.same { stroke: var(--muted); stroke-opacity: 0.45; }
+.slope-dot.up { fill: var(--up); }
+.slope-dot.down { fill: var(--down); }
+.slope-dot.same { fill: var(--muted); fill-opacity: 0.6; }
+.swatch-up { background: var(--up); }
+.swatch-down { background: var(--down); }
+.swatch-same { background: var(--muted); opacity: 0.6; }
+.q3-table td { text-align: right; }
+
 /* Question 4: diverging bars, with the zero line in the middle of each track. */
 .diverge-list { list-style: none; margin: 0; padding: 0; }
 .diverge-list li {
@@ -543,7 +575,9 @@ a { color: var(--median); }
   .results .wide-only { display: none; }
   .results th, .results td { padding: 0.4rem 0.25rem; }
   .map-point .name { font-size: 0.68rem; }
-  .map { aspect-ratio: auto; height: 14rem; }
+  .q3-table { font-size: 0.8rem; }
+  .q3-table th:first-child { width: 34%; }
+  .slope .legend span { white-space: nowrap; }
   #results-table th:first-child, #results-table td:first-child { width: 40%; }
   #results-table th:nth-child(2), #results-table td:nth-child(2) { width: 18%; }
   #results-table th:nth-child(3), #results-table td:nth-child(3) { width: 24%; }
