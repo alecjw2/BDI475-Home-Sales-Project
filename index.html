@@ -47,6 +47,29 @@
       <ol class="bars dual" id="q2-bars"></ol>
       <p class="note" id="q2-explain"></p>
     </section>
+
+    <section class="question" id="q3" aria-labelledby="q3-title">
+      <h2 id="q3-title">Question 3: Which cities change rank when the price rule is applied?</h2>
+      <p class="answer" id="q3-answer" role="status">Loading the data…</p>
+      <p class="note">
+        Each city is ranked by its mean sale price twice: once with all rows, and once with valid
+        prices only (sale prices from $10,000 to $5,000,000 inclusive). Rank 1 is the highest mean.
+        A city tied on mean shares a rank.
+      </p>
+      <ol class="rank-list" id="q3-list"></ol>
+    </section>
+
+    <section class="question" id="q4" aria-labelledby="q4-title">
+      <h2 id="q4-title">Question 4: How did each campus area's median sale price change from 2024 to 2025?</h2>
+      <p class="answer" id="q4-answer" role="status">Loading the data…</p>
+      <p class="note" id="q4-note">
+        Rule: valid prices only (sale prices from $10,000 to $5,000,000 inclusive), by the year of
+        sale_date. Campus area is the university column. The change is (2025 median minus 2024 median)
+        divided by the 2024 median. Blue bars are increases, red bars are decreases. Campus areas
+        are sorted from the largest increase to the largest decrease.
+      </p>
+      <ol class="diverge-list" id="q4-bars"></ol>
+    </section>
   </main>
 
   <footer>
