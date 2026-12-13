@@ -6,7 +6,12 @@
 
 ## Data notes
 
-The first figure shows the median sale price of each city's sales of $10,000 or more, from the dataset. The number after the city is how many sales the median is based on. Sorted from highest to lowest.
+The report page (`index.html`) has one section per question. Every number is computed in the browser from `data/college_town_home_sales.csv` when the page loads, and nothing is precomputed.
+
+- **Question 1** uses valid prices only: sale prices from $10,000 to $5,000,000 inclusive. It shows the median sale price of each city, with the number of sales in brackets, sorted from highest to lowest.
+- **Question 2** uses all rows, with no price rule. It shows the mean and median of each city, with the gap (mean minus median, divided by median) sorted from largest to smallest.
+
+Cities are named as city and state together, for example "Champaign, IL". If cities tie, all of them are named.
 
 ## Tools we used
 
