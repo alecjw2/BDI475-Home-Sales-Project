@@ -84,6 +84,8 @@
     document.getElementById('q8-answer').textContent = message;
     document.getElementById('q9-answer').textContent = message;
     document.getElementById('q10-answer').textContent = message;
+    document.getElementById('explore-answer').textContent = message;
+    document.getElementById('compare-answer').textContent = message;
   }
 
   // Returns every item tied for the highest (or lowest) value of `key`.
@@ -408,20 +410,29 @@
   // Shareable settings: the Question 7 and 8 inputs are kept in the page address, for example
   // ?beds=3&min=10000&max=400000, so a copied link opens with the same settings.
   // Questions 9 and 10 add city, year, campus, budget and minbeds, for example ?city=Gainesville%2C+FL&year=2025.
+  // Explore filters use the f prefix, and the comparison uses ca and cb. Table sort uses tsort and tdir.
   var SETTING_PARAMS = {
     'q7-beds': 'beds', 'q8-min': 'min', 'q8-max': 'max',
     'q9-city': 'city', 'q9-year': 'year',
-    'q10-campus': 'campus', 'q10-budget': 'budget', 'q10-beds': 'minbeds'
+    'q10-campus': 'campus', 'q10-budget': 'budget', 'q10-beds': 'minbeds',
+    'f-level': 'flevel', 'f-loc': 'floc', 'f-year': 'fyear', 'f-beds': 'fbeds',
+    'f-pmin': 'fpmin', 'f-pmax': 'fpmax', 'f-amin': 'famin', 'f-amax': 'famax',
+    'f-garage': 'fgarage', 'f-basement': 'fbasement', 'f-fireplace': 'ffireplace',
+    'c-a': 'ca', 'c-b': 'cb'
   };
 
   // Copies the input values into the address, leaving any other parameters as they are.
+  // An empty input removes its parameter.
   function saveSettingsToUrl() {
     var params = new URLSearchParams(window.location.search);
     Object.keys(SETTING_PARAMS).forEach(function (id) {
-      params.set(SETTING_PARAMS[id], document.getElementById(id).value.trim());
+      var value = document.getElementById(id).value.trim();
+      if (value === '') params.delete(SETTING_PARAMS[id]); else params.set(SETTING_PARAMS[id], value);
     });
+    params.set('tsort', ex.sortKey);
+    params.set('tdir', ex.sortDir);
     var query = params.toString();
-    window.history.replaceState(null, '', window.location.pathname + '?' + query + window.location.hash);
+    window.history.replaceState(null, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
   }
 
   // Fills the inputs from the address. A number input ignores a value that is not a number. A dropdown
@@ -677,6 +688,483 @@
       ' miles, based on ' + number(miles.length) + ' ' + conditions + '.' + capNote;
   }
 
+  // ---- Explore: site-wide filters, key numbers, map, sales per year, sortable table ----
+  // Every sale here has a valid price (the price rule), so each filter only narrows that set.
+  var ex = {
+    records: [], places: { campus: [], city: [] }, bounds: {}, years: [],
+    areaMax: 0, sortKey: 'count', sortDir: 'desc'
+  };
+  var FEATURES = ['garage', 'basement', 'fireplace'];
+  var FEATURE_IDS = { garage: 'f-garage', basement: 'f-basement', fireplace: 'f-fireplace' };
+  var PLACE_TYPES = { campus: 'campus areas', city: 'cities' };
+  var SORT_KEYS = ['name', 'count', 'median', 'mean', 'dom'];
+  var COS_LAT = Math.cos(38 * Math.PI / 180); // stretches longitude so map shapes look right
+
+  function placeOf(level, r) { return level === 'campus' ? r.campus : r.city; }
+
+  function numInput(id, fallback) {
+    var raw = document.getElementById(id).value.trim();
+    var v = Number(raw);
+    return raw === '' || isNaN(v) ? fallback : v;
+  }
+
+  function clampTo(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
+
+  // Reads every Explore filter from the page.
+  function readFilters() {
+    var yearRaw = document.getElementById('f-year').value;
+    var bedsRaw = document.getElementById('f-beds').value;
+    var amin = numInput('f-amin', 0), amax = numInput('f-amax', ex.areaMax);
+    var f = {
+      level: document.getElementById('f-level').value,
+      loc: document.getElementById('f-loc').value,
+      year: yearRaw === '' ? null : Number(yearRaw),
+      beds: bedsRaw === '' ? null : Number(bedsRaw),
+      lo: Math.max(MIN_PRICE, numInput('f-pmin', MIN_PRICE)),
+      hi: Math.min(MAX_PRICE, numInput('f-pmax', MAX_PRICE)),
+      amin: amin,
+      amax: amax,
+      // The living area range only filters once it is narrowed from its full range.
+      areaActive: amin > 0 || amax < ex.areaMax
+    };
+    FEATURES.forEach(function (k) { f[k] = document.getElementById(FEATURE_IDS[k]).value; });
+    return f;
+  }
+
+  // Does one sale pass the filters? skipPlace and skipYear leave out that filter.
+  function matches(r, f, skipPlace, skipYear) {
+    if (!skipPlace && f.loc && placeOf(f.level, r) !== f.loc) return false;
+    if (!skipYear && f.year !== null && r.year !== f.year) return false;
+    if (f.beds !== null && (r.beds === null || r.beds < f.beds)) return false;
+    if (r.price < f.lo || r.price > f.hi) return false;
+    if (f.areaActive && (r.area === null || r.area < f.amin || r.area > f.amax)) return false;
+    for (var i = 0; i < FEATURES.length; i++) {
+      var want = f[FEATURES[i]];
+      if (want === 'any') continue;
+      var v = r[FEATURES[i]];
+      // "unknown" keeps only blank rows. A blank is never treated as "no".
+      if (want === 'unknown' ? v !== null : want === 'yes' ? v !== 1 : v !== 0) return false;
+    }
+    return true;
+  }
+
+  function filtered(f, skipPlace, skipYear) {
+    return ex.records.filter(function (r) { return matches(r, f, skipPlace, skipYear); });
+  }
+
+  function groupByPlace(list, level) {
+    var groups = {};
+    list.forEach(function (r) {
+      var k = placeOf(level, r);
+      (groups[k] = groups[k] || []).push(r);
+    });
+    return groups;
+  }
+
+  function summarize(list) {
+    var prices = [], doms = [];
+    list.forEach(function (r) {
+      prices.push(r.price);
+      if (r.dom !== null) doms.push(r.dom);
+    });
+    return {
+      n: list.length,
+      median: prices.length ? median(prices) : null,
+      mean: prices.length ? mean(prices) : null,
+      dom: doms.length ? median(doms) : null,
+      domN: doms.length
+    };
+  }
+
+  function cell(text, muted, className) {
+    var td = el('td', className || null, text);
+    if (muted) td.className = (className ? className + ' ' : '') + 'muted';
+    return td;
+  }
+
+  // Short names keep the map readable. The table and the answers always use the full name.
+  var CAMPUS_SHORT = {
+    'Purdue University': 'Purdue',
+    'The Pennsylvania State University': 'Penn State',
+    'The University of Iowa': 'Iowa',
+    'The University of North Carolina at Chapel Hill': 'UNC',
+    'University of California, Davis': 'UC Davis',
+    'University of Florida': 'Florida',
+    'University of Georgia': 'Georgia',
+    'University of Illinois Urbana-Champaign': 'Illinois',
+    'University of Michigan': 'Michigan',
+    'University of Virginia': 'Virginia',
+    'University of Wisconsin-Madison': 'Wisconsin'
+  };
+
+  function shortName(level, name) {
+    if (level === 'city') return name.replace(/, [A-Z]{2}$/, '');
+    return CAMPUS_SHORT[name] || name;
+  }
+
+  // Map: one button per place, placed by its median coordinates. Clicking a place filters to it.
+  function drawMap(f, grouped) {
+    var map = document.getElementById('map');
+    clearList(map);
+    var b = ex.bounds[f.level];
+    map.style.aspectRatio = String((b.maxLon - b.minLon) * COS_LAT / (b.maxLat - b.minLat));
+    ex.places[f.level].forEach(function (p) {
+      var count = (grouped[p.name] || []).length;
+      var x = 6 + (p.lon - b.minLon) / (b.maxLon - b.minLon) * 88;
+      var y = 8 + (b.maxLat - p.lat) / (b.maxLat - b.minLat) * 84;
+      var pressed = f.loc === p.name;
+      var btn = el('button', 'map-point');
+      btn.type = 'button';
+      btn.style.left = x.toFixed(2) + '%';
+      btn.style.top = y.toFixed(2) + '%';
+      if (x > 60) btn.classList.add('label-left');
+      if (count === 0) btn.classList.add('none');
+      btn.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+      var text = p.name + ': ' + number(count) + ' sales with these filters';
+      btn.title = text;
+      btn.setAttribute('aria-label', text);
+      btn.appendChild(el('span', 'dot'));
+      btn.appendChild(el('span', 'name', shortName(f.level, p.name)));
+      btn.addEventListener('click', function () {
+        document.getElementById('f-loc').value = pressed ? '' : p.name;
+        saveSettingsToUrl();
+        drawExplore();
+      });
+      map.appendChild(btn);
+    });
+  }
+
+  // Sales per year: every year in the data, so the trend is visible. The year filter is not applied here.
+  function drawYears(f) {
+    var list = document.getElementById('year-chart');
+    clearList(list);
+    var counts = {};
+    ex.years.forEach(function (y) { counts[y] = 0; });
+    filtered(f, false, true).forEach(function (r) { if (r.year !== null) counts[r.year]++; });
+    var top = Math.max.apply(null, ex.years.map(function (y) { return counts[y]; }).concat([1]));
+    ex.years.forEach(function (y) {
+      var li = el('li');
+      if (f.year === y) li.className = 'selected';
+      li.appendChild(el('span', 'col-value', number(counts[y])));
+      var area = el('span', 'bar-area');
+      var col = el('span', 'col');
+      col.style.height = (counts[y] / top * 100).toFixed(2) + '%';
+      area.appendChild(col);
+      li.appendChild(area);
+      li.appendChild(el('span', 'col-label', String(y)));
+      list.appendChild(li);
+    });
+  }
+
+  // Places table: one row per place of the chosen type. The place filter does not hide rows.
+  function drawTable(f, grouped) {
+    var body = document.getElementById('results-body');
+    clearList(body);
+    var key = ex.sortKey, dir = ex.sortDir === 'asc' ? 1 : -1;
+    var rows = ex.places[f.level].map(function (p) {
+      var s = summarize(grouped[p.name] || []);
+      return { name: p.name, count: s.n, median: s.median, mean: s.mean, dom: s.dom };
+    });
+    rows.sort(function (a, b) {
+      var av = a[key], bv = b[key];
+      if (av === null || bv === null) {
+        if (av === bv) return a.name.localeCompare(b.name);
+        return av === null ? 1 : -1; // empty values always go last
+      }
+      var c = typeof av === 'string' ? av.localeCompare(bv) : av - bv;
+      return dir * c || a.name.localeCompare(b.name);
+    });
+    rows.forEach(function (row) {
+      var tr = el('tr');
+      if (row.name === f.loc) tr.className = 'selected';
+      var th = el('th', null, row.name);
+      th.setAttribute('scope', 'row');
+      tr.appendChild(th);
+      tr.appendChild(cell(number(row.count)));
+      tr.appendChild(row.count === 0 ? cell('No sales', true) : cell(money(row.median)));
+      tr.appendChild(row.count === 0 ? cell('No sales', true, 'wide-only') : cell(money(row.mean), false, 'wide-only'));
+      tr.appendChild(row.dom === null ? cell('No data', true) : cell(days(row.dom)));
+      body.appendChild(tr);
+    });
+    document.querySelectorAll('#results-table thead th').forEach(function (th) {
+      var btn = th.querySelector('button.sort');
+      if (!btn) return;
+      th.setAttribute('aria-sort', btn.getAttribute('data-sort') === key
+        ? (ex.sortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+    });
+  }
+
+  // Key numbers, answer, map, chart and table, for the current filters.
+  function drawExplore() {
+    var f = readFilters();
+    var inRange = f.lo <= f.hi && (!f.areaActive || f.amin <= f.amax);
+    var list = inRange ? filtered(f, false, false) : [];
+    var s = summarize(list);
+    var grouped = groupByPlace(inRange ? filtered(f, true, false) : [], f.level);
+
+    document.getElementById('kpi-median').textContent = s.median === null ? 'No sales' : money(s.median);
+    document.getElementById('kpi-count').textContent = number(s.n);
+    document.getElementById('kpi-dom').textContent = s.dom === null ? 'No data' : days(s.dom) + ' days';
+
+    var scope = f.loc ? f.loc : 'all ' + PLACE_TYPES[f.level];
+    var when = f.year === null ? 'in every year' : 'in ' + f.year;
+    var text;
+    if (!inRange) {
+      text = 'The minimum is above the maximum for price or living area, so no sale fits. Change one of them.';
+    } else if (s.n === 0) {
+      text = 'No sales match these filters for ' + scope + ' ' + when + '. Try a wider price or living area range, or fewer conditions.';
+    } else {
+      text = number(s.n) + ' sales match these filters for ' + scope + ' ' + when + '. Their median sale price is ' +
+        money(s.median) + (s.dom === null
+          ? ', and no sale in this set has both dates, so there is no median days on market.'
+          : ', and their median days on market is ' + days(s.dom) + ', based on ' + number(s.domN) + ' sales.');
+    }
+    document.getElementById('explore-answer').textContent = text;
+
+    drawMap(f, grouped);
+    drawYears(f);
+    drawTable(f, grouped);
+  }
+
+  function parsePlace(value) {
+    var i = value.indexOf(':');
+    return { level: value.slice(0, i), name: value.slice(i + 1) };
+  }
+
+  // Compare two places with the Explore filters, except the place filter, so each place counts on its own.
+  function drawCompare() {
+    var f = readFilters();
+    var a = parsePlace(document.getElementById('c-a').value);
+    var b = parsePlace(document.getElementById('c-b').value);
+    var pool = filtered(f, true, false);
+    var sa = summarize(pool.filter(function (r) { return placeOf(a.level, r) === a.name; }));
+    var sb = summarize(pool.filter(function (r) { return placeOf(b.level, r) === b.name; }));
+
+    document.getElementById('compare-head-a').textContent = a.name;
+    document.getElementById('compare-head-b').textContent = b.name;
+    [['a', sa], ['b', sb]].forEach(function (pair) {
+      var s = pair[1], side = pair[0];
+      document.getElementById('compare-count-' + side).textContent = number(s.n);
+      document.getElementById('compare-median-' + side).textContent = s.median === null ? 'No sales' : money(s.median);
+      document.getElementById('compare-mean-' + side).textContent = s.mean === null ? 'No sales' : money(s.mean);
+      document.getElementById('compare-dom-' + side).textContent = s.dom === null ? 'No data' : days(s.dom) + ' days';
+    });
+
+    var text;
+    if (sa.n === 0 || sb.n === 0) {
+      var empty = sa.n === 0 ? a.name : b.name;
+      text = empty + ' has no sales with these filters, so the two places cannot be compared. Change the filters or pick another place.';
+    } else {
+      text = a.name + ' has ' + number(sa.n) + ' sales and a median sale price of ' + money(sa.median) + '. ' +
+        b.name + ' has ' + number(sb.n) + ' sales and a median of ' + money(sb.median) + '. ';
+      var diff = sa.median - sb.median;
+      if (diff === 0) {
+        text += 'The two medians are the same.';
+      } else {
+        var higher = diff > 0 ? a : b, lower = diff > 0 ? b : a;
+        var lowerMedian = diff > 0 ? sb.median : sa.median;
+        text += higher.name + ' has the higher median, by ' + money(Math.abs(diff)) + ' (' +
+          percent(Math.abs(diff) / lowerMedian * 100) + ' above ' + lower.name + ').';
+      }
+    }
+    document.getElementById('compare-answer').textContent = text;
+  }
+
+  function populatePlaces() {
+    var level = document.getElementById('f-level').value;
+    var select = document.getElementById('f-loc');
+    clearList(select);
+    var all = el('option', null, 'All ' + PLACE_TYPES[level]);
+    all.value = '';
+    select.appendChild(all);
+    ex.places[level].forEach(function (p) {
+      var o = el('option', null, p.name);
+      o.value = p.name;
+      select.appendChild(o);
+    });
+    select.value = '';
+  }
+
+  function populateYears() {
+    var select = document.getElementById('f-year');
+    clearList(select);
+    var all = el('option', null, 'All years');
+    all.value = '';
+    select.appendChild(all);
+    ex.years.forEach(function (y) {
+      var o = el('option', null, String(y));
+      o.value = String(y);
+      select.appendChild(o);
+    });
+    select.value = '';
+  }
+
+  function populateCompare() {
+    ['c-a', 'c-b'].forEach(function (id) {
+      var select = document.getElementById(id);
+      clearList(select);
+      [['campus', 'Campus areas'], ['city', 'Cities']].forEach(function (g) {
+        var group = el('optgroup');
+        group.label = g[1];
+        ex.places[g[0]].forEach(function (p) {
+          var o = el('option', null, p.name);
+          o.value = g[0] + ':' + p.name;
+          group.appendChild(o);
+        });
+        select.appendChild(group);
+      });
+    });
+    document.getElementById('c-a').value = 'campus:University of Florida';
+    document.getElementById('c-b').value = 'campus:University of Michigan';
+  }
+
+  // Sets the living area sliders from the number inputs.
+  function syncSlidersFromNumbers() {
+    document.getElementById('f-amin-range').value = String(clampTo(numInput('f-amin', 0), 0, ex.areaMax));
+    document.getElementById('f-amax-range').value = String(clampTo(numInput('f-amax', ex.areaMax), 0, ex.areaMax));
+  }
+
+  function setupExplore(records, coordsCampus, coordsCity) {
+    ex.records = records;
+    ex.areaMax = records.reduce(function (m, r) { return r.area !== null && r.area > m ? r.area : m; }, 0);
+    var yearSet = {};
+    records.forEach(function (r) { if (r.year !== null) yearSet[r.year] = true; });
+    ex.years = Object.keys(yearSet).map(Number).sort(function (a, b) { return a - b; });
+
+    // Each place sits at the median latitude and longitude of all its rows.
+    var toPlaces = function (coords) {
+      return Object.keys(coords).sort().map(function (name) {
+        return {
+          name: name,
+          lat: median(coords[name].map(function (p) { return p[0]; })),
+          lon: median(coords[name].map(function (p) { return p[1]; }))
+        };
+      });
+    };
+    ex.places.campus = toPlaces(coordsCampus);
+    ex.places.city = toPlaces(coordsCity);
+    ['campus', 'city'].forEach(function (level) {
+      var pts = ex.places[level];
+      ex.bounds[level] = {
+        minLon: Math.min.apply(null, pts.map(function (p) { return p.lon; })),
+        maxLon: Math.max.apply(null, pts.map(function (p) { return p.lon; })),
+        minLat: Math.min.apply(null, pts.map(function (p) { return p.lat; })),
+        maxLat: Math.max.apply(null, pts.map(function (p) { return p.lat; }))
+      };
+    });
+
+    // Table sort and place type can come from the address, so read them before the places are filled.
+    var sp = new URLSearchParams(window.location.search);
+    if (SORT_KEYS.indexOf(sp.get('tsort')) >= 0) ex.sortKey = sp.get('tsort');
+    if (sp.get('tdir') === 'asc' || sp.get('tdir') === 'desc') ex.sortDir = sp.get('tdir');
+    var level = sp.get('flevel');
+    if (level === 'campus' || level === 'city') document.getElementById('f-level').value = level;
+
+    populatePlaces();
+    populateYears();
+    populateCompare();
+
+    // Living area range: full range by default, then the sliders follow the number inputs.
+    document.getElementById('f-amin-range').max = String(ex.areaMax);
+    document.getElementById('f-amax-range').max = String(ex.areaMax);
+    document.getElementById('f-amax').value = String(ex.areaMax);
+    document.getElementById('f-amin').value = '0';
+    document.getElementById('f-pmin').value = String(MIN_PRICE);
+    document.getElementById('f-pmax').value = String(MAX_PRICE);
+    document.getElementById('f-amax-range').value = String(ex.areaMax);
+    document.getElementById('f-amin-range').value = '0';
+
+    // Table headers sort the table.
+    document.querySelectorAll('#results-table button.sort').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var key = btn.getAttribute('data-sort');
+        if (ex.sortKey === key) {
+          ex.sortDir = ex.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          ex.sortKey = key;
+          ex.sortDir = key === 'name' ? 'asc' : 'desc';
+        }
+        saveSettingsToUrl();
+        drawExplore();
+      });
+    });
+
+    document.getElementById('f-level').addEventListener('change', function () {
+      populatePlaces();
+      saveSettingsToUrl();
+      drawExplore();
+    });
+    ['f-loc', 'f-year', 'f-beds', 'f-garage', 'f-basement', 'f-fireplace'].forEach(function (id) {
+      document.getElementById(id).addEventListener('change', function () { saveSettingsToUrl(); drawExplore(); });
+    });
+    ['f-pmin', 'f-pmax'].forEach(function (id) {
+      document.getElementById(id).addEventListener('input', function () { saveSettingsToUrl(); drawExplore(); });
+    });
+    ['f-amin', 'f-amax'].forEach(function (id) {
+      document.getElementById(id).addEventListener('input', function () {
+        syncSlidersFromNumbers();
+        saveSettingsToUrl();
+        drawExplore();
+      });
+    });
+    var minSlider = document.getElementById('f-amin-range');
+    var maxSlider = document.getElementById('f-amax-range');
+    minSlider.addEventListener('input', function () {
+      var v = Math.min(Number(minSlider.value), Number(maxSlider.value));
+      minSlider.value = String(v);
+      document.getElementById('f-amin').value = String(v);
+      saveSettingsToUrl();
+      drawExplore();
+    });
+    maxSlider.addEventListener('input', function () {
+      var v = Math.max(Number(maxSlider.value), Number(minSlider.value));
+      maxSlider.value = String(v);
+      document.getElementById('f-amax').value = String(v);
+      saveSettingsToUrl();
+      drawExplore();
+    });
+    document.getElementById('f-reset').addEventListener('click', function () {
+      document.getElementById('f-loc').value = '';
+      document.getElementById('f-year').value = '';
+      document.getElementById('f-beds').value = '';
+      document.getElementById('f-pmin').value = String(MIN_PRICE);
+      document.getElementById('f-pmax').value = String(MAX_PRICE);
+      document.getElementById('f-amin').value = '0';
+      document.getElementById('f-amax').value = String(ex.areaMax);
+      FEATURES.forEach(function (k) { document.getElementById(FEATURE_IDS[k]).value = 'any'; });
+      syncSlidersFromNumbers();
+      saveSettingsToUrl();
+      drawExplore();
+    });
+    ['c-a', 'c-b'].forEach(function (id) {
+      document.getElementById(id).addEventListener('change', function () { saveSettingsToUrl(); drawCompare(); });
+    });
+  }
+
+  // Light and dark modes: follows the system setting until the reader picks one with the button.
+  function isDark() {
+    var t = document.documentElement.getAttribute('data-theme');
+    if (t) return t === 'dark';
+    return window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false;
+  }
+
+  function setupTheme() {
+    var btn = document.getElementById('theme-toggle');
+    var saved = null;
+    try { saved = localStorage.getItem('theme'); } catch (e) { saved = null; }
+    if (saved === 'light' || saved === 'dark') document.documentElement.setAttribute('data-theme', saved);
+    var refresh = function () { btn.setAttribute('aria-pressed', isDark() ? 'true' : 'false'); };
+    btn.addEventListener('click', function () {
+      var next = isDark() ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('theme', next); } catch (e) { /* the choice lasts for this visit only */ }
+      refresh();
+    });
+    refresh();
+  }
+
+  setupTheme();
+
   fetch(DATA_URL)
     .then(function (response) {
       if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -695,8 +1183,19 @@
       var iTax = header.indexOf('tax_annual_amount');
       var iBeds = header.indexOf('beds');
       var iMiles = header.indexOf('miles_to_campus');
+      var iLat = header.indexOf('latitude'), iLon = header.indexOf('longitude');
+      var iLiving = header.indexOf('living_area_sqft');
+      var iGarage = header.indexOf('has_garage'), iBasement = header.indexOf('has_basement');
+      var iFireplace = header.indexOf('has_fireplace');
       if (iCity < 0 || iState < 0 || iPrice < 0 || iSale < 0 || iUni < 0 ||
-          iList < 0 || iContract < 0 || iTax < 0 || iBeds < 0 || iMiles < 0) throw new Error('missing columns');
+          iList < 0 || iContract < 0 || iTax < 0 || iBeds < 0 || iMiles < 0 ||
+          iLat < 0 || iLon < 0 || iLiving < 0 || iGarage < 0 || iBasement < 0 || iFireplace < 0) {
+        throw new Error('missing columns');
+      }
+      // Explore: 1 = yes, 0 = no, null = blank (unknown). Used for the feature filters.
+      var flag = function (v) { var t = v.trim(); return t === '1' ? 1 : t === '0' ? 0 : null; };
+      var exRecords = [];   // valid-price sales, for Explore
+      var coordsCampus = {}, coordsCity = {}; // every row's latitude and longitude, for the map positions
 
       var allPrices = {};   // every row, for Question 2 and Question 3
       var validPrices = {}; // valid prices only, for Questions 1, 3 and 4
@@ -723,6 +1222,11 @@
           }
         }
         var name = row[iCity].trim() + ', ' + row[iState].trim();
+        var rowLat = parseFloat(row[iLat]), rowLon = parseFloat(row[iLon]);
+        if (!isNaN(rowLat) && !isNaN(rowLon)) {
+          (coordsCampus[campus] = coordsCampus[campus] || []).push([rowLat, rowLon]);
+          (coordsCity[name] = coordsCity[name] || []).push([rowLat, rowLon]);
+        }
         // Question 9: every row with a sale date, whatever its price.
         if (row[iSale]) {
           var saleYear = parseInt(row[iSale].slice(0, 4), 10);
@@ -743,6 +1247,16 @@
           q78Records.push({ city: name, beds: parseFloat(row[iBeds]), price: price, dom: dom });
           q10Records.push({
             campus: campus, miles: parseFloat(row[iMiles]), price: price, beds: parseFloat(row[iBeds])
+          });
+          var exSaleYear = row[iSale] ? parseInt(row[iSale].slice(0, 4), 10) : NaN;
+          var exBeds = parseFloat(row[iBeds]);
+          var exArea = parseFloat(row[iLiving]);
+          exRecords.push({
+            campus: campus, city: name, price: price, dom: dom,
+            year: isNaN(exSaleYear) ? null : exSaleYear,
+            beds: isNaN(exBeds) ? null : exBeds,
+            area: isNaN(exArea) || exArea <= 0 ? null : exArea, // 0 means unknown
+            garage: flag(row[iGarage]), basement: flag(row[iBasement]), fireplace: flag(row[iFireplace])
           });
           var year = row[iSale].slice(0, 4);
           if (year === '2024' || year === '2025') {
@@ -853,7 +1367,11 @@
       q10.campuses.forEach(function (name) { campusSelect.appendChild(el('option', null, name)); });
       campusSelect.value = 'University of Florida';
 
+      setupExplore(exRecords, coordsCampus, coordsCity);
       loadSettingsFromUrl();
+      syncSlidersFromNumbers();
+      drawExplore();
+      drawCompare();
       drawQ7();
       drawQ8();
       drawQ9();

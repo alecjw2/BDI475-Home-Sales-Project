@@ -19,6 +19,41 @@ The report page (`index.html`) has one section per question. Every number is com
 
 Cities are named as city and state together, for example "Champaign, IL". Campus areas are the `university` column. If cities or campus areas tie, all of them are named.
 
+## Explore the sales (site-wide filters)
+
+The "Explore the sales" section sits at the top of the page. Every filter in it uses the valid-price rule (sale prices from $10,000 to $5,000,000 inclusive) and the price range you set.
+
+- **Place type and place:** choose campus areas or cities, then one place. The key numbers, the chart and the table use that place. Clicking a dot on the map selects that place, and clicking it again clears it.
+- **Sale year:** one year, or all years.
+- **Bedrooms:** "at least" the number chosen, or any.
+- **Sale price:** a minimum and a maximum, in dollars.
+- **Living area:** a range with a slider and a number box for each end. The sliders and the number boxes stay in sync. A blank or 0 living area is unknown, and it is left out only once the range is narrowed from its full range.
+- **Garage, basement, fireplace:** Any, Yes, No or Unknown. Blank values are Unknown, not No.
+- **Key numbers:** the median sale price, the number of sales and the median days on market, for the sales that match.
+- **Map:** one dot per place, placed at the median latitude and longitude of its sales. It is a schematic layout with no street map, so nearby places can overlap.
+- **Sales per year:** valid-price sales for every year in the data. The sale year filter does not change this chart.
+- **Places table:** one row per place of the chosen type, with sales, median and mean sale price, and median days on market. Click a column heading to sort, and click it again to reverse the order.
+
+Every Explore setting is saved in the page address (for example `?flevel=city&floc=Gainesville%2C+FL&fyear=2025&fbeds=3`), so a copied link opens with the same view. Questions 7 to 10 keep their own settings in the address as before.
+
+## Compare two places
+
+The "Compare two places" section puts two campus areas or cities side by side: number of sales, median and mean sale price, and median days on market. It uses the Explore filters, except the place filter, so each place is counted on its own.
+
+## Data and methods
+
+The "Data and methods" section at the bottom of the page states the rules: the price rule, how days on market is computed (`contract_date` minus `list_date`, never `sale_date`), how missing values are handled for each filter, how map positions were set, and the dataset citation. It also lists the chart type used for each of Questions 1 to 10. Those questions use five chart forms: horizontal bars, paired bars, diverging bars, a box plot and a dot plot.
+
+## Light and dark modes
+
+The Dark mode button in the header switches between light and dark colors. Until you use it, the page follows your device's setting. Your choice is saved in this browser only.
+
+## Checking the page
+
+- Phone widths (about 360 px) and tablet widths have no sideways scrolling. The Explore table drops its mean column on phones so the rest fit.
+- Both color modes keep the charts, the map and the controls readable.
+- Key numbers were checked against an independent Python calculation of the CSV, for example Gainesville, FL, 3 or more bedrooms, 2025: 1,715 sales, median $375,000, median days on market 34 (on 1,410 sales with both dates).
+
 ## Tools we used
 
 Anthropic. (2026). *Claude* [Haiku 5.5]. https://claude.ai

@@ -11,15 +11,188 @@
 </head>
 <body>
   <header class="intro">
-    <h1>College-town home sales</h1>
+    <div class="intro-top">
+      <h1>College-town home sales</h1>
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-pressed="false">Dark mode</button>
+    </div>
     <p>
       Answers to questions about home sales around 11 university campuses in 18 cities,
       from the <a href="data/college_town_home_sales.csv">college-town home sales dataset</a>.
       Every number on this page is computed in your browser from that file when the page loads.
+      Jump to <a href="#explore">Explore the sales</a>, <a href="#compare">Compare two places</a>,
+      the <a href="#q1">questions</a>, or the <a href="#methods">data and methods</a>.
     </p>
   </header>
 
   <main>
+    <section class="question explore" id="explore" aria-labelledby="explore-title">
+      <h2 id="explore-title">Explore the sales</h2>
+      <p class="note">
+        Rule: valid prices only (sale prices from $10,000 to $5,000,000 inclusive), and the price range
+        below. Every filter here is applied to the key numbers, the map, the chart and the table. Pick a place
+        in the list or on the map to narrow everything to that place. Each filter is saved in the page address,
+        so a copied link opens with the same view.
+      </p>
+
+      <div class="filters">
+        <div class="field">
+          <label for="f-level">Place type</label>
+          <select id="f-level">
+            <option value="campus">Campus area</option>
+            <option value="city">City</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-loc">Place</label>
+          <select id="f-loc"></select>
+        </div>
+        <div class="field">
+          <label for="f-year">Sale year</label>
+          <select id="f-year"></select>
+        </div>
+        <div class="field">
+          <label for="f-beds">Bedrooms</label>
+          <select id="f-beds">
+            <option value="">Any</option>
+            <option value="1">At least 1</option>
+            <option value="2">At least 2</option>
+            <option value="3">At least 3</option>
+            <option value="4">At least 4</option>
+            <option value="5">At least 5</option>
+          </select>
+        </div>
+        <fieldset class="field range-field">
+          <legend>Sale price ($)</legend>
+          <div class="range-inputs">
+            <label for="f-pmin">Minimum</label>
+            <input type="number" id="f-pmin" min="10000" max="5000000" step="1000" value="10000" inputmode="numeric">
+            <label for="f-pmax">Maximum</label>
+            <input type="number" id="f-pmax" min="10000" max="5000000" step="1000" value="5000000" inputmode="numeric">
+          </div>
+        </fieldset>
+        <fieldset class="field range-field">
+          <legend>Living area (sq ft)</legend>
+          <div class="range-inputs">
+            <label for="f-amin">Minimum</label>
+            <input type="number" id="f-amin" min="0" step="10" value="0" inputmode="numeric">
+            <input type="range" id="f-amin-range" class="slider" min="0" max="121392" step="10" value="0" aria-label="Minimum living area slider">
+            <label for="f-amax">Maximum</label>
+            <input type="number" id="f-amax" min="0" step="10" value="121392" inputmode="numeric">
+            <input type="range" id="f-amax-range" class="slider" min="0" max="121392" step="10" value="121392" aria-label="Maximum living area slider">
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="f-garage">Garage</label>
+          <select id="f-garage">
+            <option value="any">Any</option>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-basement">Basement</label>
+          <select id="f-basement">
+            <option value="any">Any</option>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-fireplace">Fireplace</label>
+          <select id="f-fireplace">
+            <option value="any">Any</option>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </div>
+      </div>
+      <p class="reset-row"><button type="button" id="f-reset">Reset all filters</button></p>
+
+      <div class="key-numbers" aria-label="Key numbers">
+        <div class="kpi">
+          <span class="kpi-label">Median sale price</span>
+          <span class="kpi-value" id="kpi-median">Loading…</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">Number of sales</span>
+          <span class="kpi-value" id="kpi-count">Loading…</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">Median days on market</span>
+          <span class="kpi-value" id="kpi-dom">Loading…</span>
+        </div>
+      </div>
+      <p class="answer" id="explore-answer" role="status">Loading the data…</p>
+
+      <h3>Map</h3>
+      <p class="note">
+        Each dot is placed at the median latitude and longitude of that place's sales in the dataset. It is a
+        schematic layout, not a true-scale street map, so nearby places can overlap. Select a dot to filter to
+        that place, and select it again to clear the place. The selected place is shown in a larger, orange dot.
+      </p>
+      <div class="map" id="map" role="group" aria-label="Map of places"></div>
+
+      <h3>Sales per year</h3>
+      <p class="note">
+        Valid-price sales in the filtered area, counted by the year of sale_date, for every year in the data.
+        The sale year filter does not change this chart, so the chart shows the trend. Sales with a blank
+        sale_date are not counted here.
+      </p>
+      <ol class="columns" id="year-chart"></ol>
+
+      <h3>Places table</h3>
+      <p class="note">
+        One row for each place at the chosen place type, with the filters above applied (the place filter does
+        not hide rows). Click a column heading to sort. Click it again to reverse the order. Places with no sales
+        for the filters are listed last.
+      </p>
+      <table class="results" id="results-table">
+        <thead>
+          <tr>
+            <th scope="col" aria-sort="none"><button type="button" class="sort" data-sort="name">Place</button></th>
+            <th scope="col" aria-sort="descending"><button type="button" class="sort" data-sort="count">Sales</button></th>
+            <th scope="col" aria-sort="none"><button type="button" class="sort" data-sort="median">Median sale price</button></th>
+            <th scope="col" class="wide-only" aria-sort="none"><button type="button" class="sort" data-sort="mean">Mean sale price</button></th>
+            <th scope="col" aria-sort="none"><button type="button" class="sort" data-sort="dom">Median days on market</button></th>
+          </tr>
+        </thead>
+        <tbody id="results-body"></tbody>
+      </table>
+    </section>
+
+    <section class="question" id="compare" aria-labelledby="compare-title">
+      <h2 id="compare-title">Compare two places</h2>
+      <p class="note">
+        Pick two campus areas or cities. They are compared with the valid-price rule, the price range and the
+        other filters from Explore, but not the place filter, so each one is counted on its own.
+      </p>
+      <div class="controls">
+        <label for="c-a">First place</label>
+        <select id="c-a"></select>
+        <label for="c-b">Second place</label>
+        <select id="c-b"></select>
+      </div>
+      <p class="answer" id="compare-answer" role="status">Loading the data…</p>
+      <table class="results compare-table" id="compare-table">
+        <thead>
+          <tr>
+            <th scope="col">Measure</th>
+            <th scope="col" id="compare-head-a">First</th>
+            <th scope="col" id="compare-head-b">Second</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Number of sales</th><td id="compare-count-a"></td><td id="compare-count-b"></td></tr>
+          <tr><th scope="row">Median sale price</th><td id="compare-median-a"></td><td id="compare-median-b"></td></tr>
+          <tr><th scope="row">Mean sale price</th><td id="compare-mean-a"></td><td id="compare-mean-b"></td></tr>
+          <tr><th scope="row">Median days on market</th><td id="compare-dom-a"></td><td id="compare-dom-b"></td></tr>
+        </tbody>
+      </table>
+    </section>
+
     <section class="question" id="q1" aria-labelledby="q1-title">
       <h2 id="q1-title">Question 1: Which city has the highest median sale price?</h2>
       <p class="answer" id="q1-answer" role="status">Loading the data…</p>
@@ -173,6 +346,87 @@
         one-mile bands, from 0 to 1 mile up to 15 to 16 miles, on one scale.
       </p>
       <ol class="bars" id="q10-bars"></ol>
+    </section>
+
+    <section class="question" id="methods" aria-labelledby="methods-title">
+      <h2 id="methods-title">Data and methods</h2>
+      <p class="note">
+        Source: <a href="data/college_town_home_sales.csv">College-town home sales dataset</a>, version 1.0 (2026).
+        Data collected March 2026. The values are as reported by the collection source and have not been checked
+        against county records. Every number on this page is computed from the CSV file in your browser.
+      </p>
+
+      <h3>Rules used</h3>
+      <ul class="methods-list">
+        <li>
+          <strong>Price rule (valid prices).</strong> A sale counts as valid if its sale_price is from $10,000 to
+          $5,000,000, both included. This removes 40 sales under $10,000 (including one at $0) and 31 sales over
+          $5,000,000 from the valid-price figures. Question 2 and Question 3's all-rows figures use every row, as
+          their questions say.
+        </li>
+        <li>
+          <strong>Days on market.</strong> contract_date minus list_date, in whole days, as the data description
+          sheet defines it. It is not sale_date minus list_date. A sale with a blank list_date or contract_date is
+          left out of days on market. A blank is never counted as zero.
+        </li>
+        <li>
+          <strong>Place.</strong> A city is a city and state together, such as "Champaign, IL". A campus area is the
+          university column, which the source assigned from each home's coordinates.
+        </li>
+        <li>
+          <strong>Map positions.</strong> Each place is placed at the median latitude and longitude of all of its
+          rows. This is a position for the dot, not a measured location of the campus.
+        </li>
+        <li>
+          <strong>Bedrooms.</strong> The Explore bedroom filter means at least that many bedrooms. A blank bedroom
+          count does not match a bedroom filter. Questions 7 and 10 use the rules written on those questions.
+        </li>
+        <li>
+          <strong>Living area.</strong> A blank or 0 living_area_sqft is treated as unknown. Unknown living area is
+          left out only once the living area range is narrowed from its full range. A full range keeps every sale.
+        </li>
+        <li>
+          <strong>Garage, basement and fireplace.</strong> 1 is Yes and 0 is No. A blank is Unknown, not No. The
+          filter for "Unknown" keeps only the blank rows.
+        </li>
+        <li>
+          <strong>Sale year.</strong> The year of sale_date. A sale with a blank sale_date matches only "All years",
+          and it is not counted in the sales per year chart.
+        </li>
+        <li>
+          <strong>Missing values elsewhere.</strong> Prices and bedrooms are present on every row. Rows with a blank
+          tax amount are left out of Question 6 only, as that question explains.
+        </li>
+      </ul>
+
+      <h3>Chart types used in Questions 1 to 10</h3>
+      <table class="results">
+        <thead>
+          <tr><th scope="col">Question</th><th scope="col">Chart type</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1. Highest median sale price</td><td>Horizontal bar chart</td></tr>
+          <tr><td>2. Mean above median</td><td>Paired horizontal bars (median and mean)</td></tr>
+          <tr><td>3. Rank changes</td><td>Ranked list (no chart)</td></tr>
+          <tr><td>4. Change in median, 2024 to 2025</td><td>Diverging bar chart</td></tr>
+          <tr><td>5. Days on market by campus area</td><td>Box plot</td></tr>
+          <tr><td>6. Tax as a percent of price</td><td>Dot plot</td></tr>
+          <tr><td>7. Median price by city for a bedroom count</td><td>Horizontal bar chart</td></tr>
+          <tr><td>8. Median days on market by city for a price range</td><td>Dot plot</td></tr>
+          <tr><td>9. Sales by month for a city and year</td><td>Horizontal bar chart</td></tr>
+          <tr><td>10. Distance to campus</td><td>Horizontal bar chart in one-mile bands</td></tr>
+        </tbody>
+      </table>
+      <p class="note">
+        Questions 1 to 10 use five different chart forms: horizontal bars, paired bars, diverging bars, a box plot
+        and a dot plot. That is more than the three the project asked for.
+      </p>
+
+      <h3>Citation</h3>
+      <p class="note">
+        College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for
+        Business Emerging Technologies. Data collected March 2026.
+      </p>
     </section>
   </main>
 
