@@ -1,0 +1,138 @@
+:root {
+  color-scheme: light dark;
+  --text: #1d1f22;
+  --muted: #5a6068;
+  --bg: #ffffff;
+  --rule: #d8dce1;
+  --median: #2f6fb3;
+  --mean: #c8683b;
+  --track: #eef1f4;
+  --answer-bg: #f2f6fb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e8eaed;
+    --muted: #aab0b6;
+    --bg: #15181c;
+    --rule: #3a4048;
+    --median: #7fb0e8;
+    --mean: #f0a27c;
+    --track: #242a31;
+    --answer-bg: #1d2630;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0 auto;
+  max-width: 56rem;
+  padding: 2rem 1rem 3rem;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  overflow-wrap: break-word;
+}
+
+h1 { font-size: 1.9rem; margin: 0 0 0.5rem; }
+h2 { font-size: 1.25rem; margin: 0 0 0.75rem; }
+
+a { color: var(--median); }
+
+.intro { margin-bottom: 2rem; }
+.intro p { color: var(--muted); margin: 0; }
+
+.question {
+  border-top: 1px solid var(--rule);
+  padding: 1.5rem 0 2rem;
+}
+
+.answer {
+  background: var(--answer-bg);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  font-size: 1.05rem;
+  margin: 0 0 1rem;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0 0 1rem;
+}
+
+.legend { font-size: 0.9rem; margin: 0 0 0.75rem; }
+.swatch {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 2px;
+  vertical-align: -0.1rem;
+  margin: 0 0.3rem 0 0.9rem;
+}
+.swatch-median { background: var(--median); }
+.swatch-mean { background: var(--mean); }
+
+/* Bar charts: one row per city, label on the left, bar in the middle, value on the right. */
+.bars { list-style: none; margin: 0; padding: 0; }
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) minmax(7rem, auto);
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.92rem;
+}
+.bars .label small { color: var(--muted); }
+.bars .track {
+  background: var(--track);
+  border-radius: 3px;
+  height: 1.1rem;
+  min-width: 0;
+}
+.bars .fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--median);
+}
+.bars .value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* Q2 has two bars per city, stacked inside one cell, and a gap column. */
+.bars.dual li {
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) minmax(7rem, auto);
+  align-items: start;
+  margin-bottom: 0.7rem;
+}
+.bars.dual .label { padding-top: 0.1rem; }
+.bars.dual .pair { display: grid; gap: 0.25rem; min-width: 0; }
+.bars.dual .track { height: 0.8rem; }
+.bars.dual .fill-median { background: var(--median); }
+.bars.dual .fill-mean { background: var(--mean); }
+.bars.dual .value small { display: block; color: var(--muted); }
+
+/* Phones: each row becomes a stack, so nothing needs sideways scrolling. */
+@media (max-width: 40rem) {
+  h1 { font-size: 1.5rem; }
+  .bars li,
+  .bars.dual li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    margin-bottom: 0.9rem;
+  }
+  .bars .value { text-align: left; }
+}
+
+footer {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
