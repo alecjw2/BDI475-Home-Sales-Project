@@ -8,6 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/site.css">
   <script src="js/report.js" defer></script>
+  <script src="js/insights.js" defer></script>
 </head>
 <body>
   <header class="intro">
@@ -20,7 +21,7 @@
       from the <a href="data/college_town_home_sales.csv">college-town home sales dataset</a>.
       Every number on this page is computed in your browser from that file when the page loads.
       Jump to <a href="#explore">Explore the sales</a>, <a href="#compare">Compare two places</a>,
-      the <a href="#q1">questions</a>, or the <a href="#methods">data and methods</a>.
+      the <a href="#q1">questions</a>, the <a href="#insights">insights</a>, or the <a href="#methods">data and methods</a>.
     </p>
   </header>
 
@@ -353,6 +354,57 @@
       <ol class="bars" id="q10-bars"></ol>
     </section>
 
+    <section class="question insights" id="insights" aria-labelledby="insights-title">
+      <h2 id="insights-title">Insights</h2>
+      <p class="note">
+        Each insight answers one question about the data, with a chart or table computed in your browser from the
+        CSV file. New insights are added below the last one.
+      </p>
+
+      <article class="insight" id="insight-1" aria-labelledby="insight-1-title">
+        <h3 id="insight-1-title">Insight #1: The street address is not unique</h3>
+        <p class="note">
+          Question: how should repeated street addresses be handled, and does the choice change the results?
+        </p>
+        <p>
+          The data sheet warns that an address does not identify a home. Across all <span data-fill="all-rows">…</span>
+          rows, <span data-fill="addr-groups">…</span> street addresses (same street, city and state) appear more than
+          once, covering <span data-fill="addr-rows">…</span> rows. <span data-fill="zip-only">…</span> of those
+          addresses differ only in ZIP code. State College has <span data-fill="sc-repeat-addr">…</span> repeated
+          addresses holding <span data-fill="sc-repeat-rows">…</span> rows. They are mostly separate condo units, and
+          the parcel numbers tell them apart.
+        </p>
+        <p>
+          My rule keeps one row per sale and never deduplicates by address. A row is dropped only when an earlier row
+          has the same parcel number, sale date and sale price, which is what one sale recorded twice looks like. That
+          removes <span data-fill="copies">…</span> valid-price rows.
+        </p>
+        <p>
+          To see what the address matters for, I compared this with the simplest rule: keep one row per street
+          address. That removes <span data-fill="simple-removed">…</span> valid sales. State College falls from
+          <span data-fill="sc-n-now">…</span> to <span data-fill="sc-n-simple">…</span> sales, its median moves from
+          <span data-fill="sc-med-now">…</span> to <span data-fill="sc-med-simple">…</span>, and its mean rises from
+          <span data-fill="sc-mean-now">…</span> to <span data-fill="sc-mean-simple">…</span>, because the removed
+          sales are cheaper than average.
+        </p>
+        <p>
+          My rule moves no city's median by more than <span data-fill="max-shift">…</span>. The overall median stays at
+          <span data-fill="overall-med">…</span> under every rule, and <span data-fill="rank-changes">…</span> cities
+          change rank by median. So the address rule matters most for State College's average price and hardly at all
+          for medians. Questions 1 to 10 still count every row, so their numbers do not change. The data sheet says
+          duplicates were already merged, but the copies above remain in the file, so the source should be checked.
+        </p>
+        <p class="note" id="insight-1-status">Loading the data…</p>
+        <div class="table-wrap" id="insight-1-table"></div>
+        <p class="note">
+          Table: valid-price sales only ($10,000 to $5,000,000 inclusive). "Sales now" and "Median now" use every
+          valid row, as Question 1 does. "Our rule" drops only the copies described above. "One row per address" keeps
+          the first row for each street address. Places are listed only if one of the rules changes their sales, with
+          the most sales removed first. The first row covers all places together.
+        </p>
+      </article>
+    </section>
+
     <section class="question" id="methods" aria-labelledby="methods-title">
       <h2 id="methods-title">Data and methods</h2>
       <p class="note">
@@ -373,6 +425,11 @@
           <strong>Days on market.</strong> contract_date minus list_date, in whole days, as the data description
           sheet defines it. It is not sale_date minus list_date. A sale with a blank list_date or contract_date is
           left out of days on market. A blank is never counted as zero.
+        </li>
+        <li>
+          <strong>Repeated addresses.</strong> An address is not unique: some street addresses hold several sales, mostly
+          separate condo units. Every row is one sale, keyed by listing_id, and the questions count every row. Only the
+          copies of one sale (same parcel number, sale date and price) are dropped in Insight #1, which shows the effect.
         </li>
         <li>
           <strong>Place.</strong> A city is a city and state together, such as "Champaign, IL". A campus area is the
