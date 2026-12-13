@@ -11,3 +11,9 @@ Copy this outline for each entry:
 - **Agent produced:** What it made or changed.
 - **Checked or changed:** How you checked it, and what you fixed.
 ```
+
+## 2026-12-13: Questions 7 and 8 on the report page
+
+- **Asked:** "Awesome, here are the next two questions: Q7. For a selected number of bedrooms (exactly that number), which city has the lowest median sale price? Show every city's median sale price and number of sales for that bedroom count. Q8. For a selected price range, which city has the shortest median days on market? Show every city's median days on market and the number of sales used. And as always before you begin, please read both docs/data_description_sheet.md and AGENTS.md. When you are done, commit the changes and open a pull request into main"
+- **Agent produced:** Two new sections on the report page with input controls (bedroom count; minimum and maximum price). Both update the chart and the written answer as the inputs change. Days on market uses the same rule as Question 5.
+- **Checked or changed:** Compared the page's answers with an independent Python calculation of the CSV at several settings (3 bedrooms, 1 bedroom, a $400,000 maximum, the default range). They matched. Checked that the page has no console errors and no sideways scrolling at phone width. Fixed a confusing message for an empty price range.

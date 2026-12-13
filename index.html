@@ -99,6 +99,42 @@
       <ol class="dot-list" id="q6-bars"></ol>
       <p class="note" id="q6-explain"></p>
     </section>
+    <section class="question" id="q7" aria-labelledby="q7-title">
+      <h2 id="q7-title">Question 7: For a chosen number of bedrooms, which city has the lowest median sale price?</h2>
+      <div class="controls">
+        <label for="q7-beds">Bedrooms (exactly)</label>
+        <input type="number" id="q7-beds" min="0" step="1" value="3" inputmode="numeric">
+      </div>
+      <p class="answer" id="q7-answer" role="status">Loading the data…</p>
+      <p class="note">
+        Rule: valid prices only (sale prices from $10,000 to $5,000,000 inclusive), and exactly the
+        number of bedrooms typed above (the beds column). Each city's median sale price is shown, with
+        the number of sales in brackets. Cities are sorted from the lowest median to the highest. Cities
+        with no sales for that bedroom count are listed last as No sales and are not compared. If cities
+        tie for the lowest median, all of them are named.
+      </p>
+      <ol class="bars" id="q7-bars"></ol>
+    </section>
+
+    <section class="question" id="q8" aria-labelledby="q8-title">
+      <h2 id="q8-title">Question 8: For a chosen price range, which city has the shortest median days on market?</h2>
+      <div class="controls">
+        <label for="q8-min">Minimum price ($)</label>
+        <input type="number" id="q8-min" min="0" step="1" value="10000">
+        <label for="q8-max">Maximum price ($)</label>
+        <input type="number" id="q8-max" min="0" step="1" value="5000000">
+      </div>
+      <p class="answer" id="q8-answer" role="status">Loading the data…</p>
+      <p class="note">
+        Rule: a sale counts if its sale price is between the minimum and maximum, both included. The
+        valid-price rule always applies on top of that, so a sale under $10,000 or over $5,000,000 is never
+        counted, even if the range includes it. Days on market is contract_date minus list_date, as in
+        Question 5 (not sale_date). Sales with a blank list or contract date are left out, not counted as
+        zero. Each city's median is shown as a dot on one scale from 0 days, with the number of sales used
+        in brackets. Cities are sorted from the shortest median to the longest.
+      </p>
+      <ol class="dot-list" id="q8-bars"></ol>
+    </section>
   </main>
 
   <footer>
