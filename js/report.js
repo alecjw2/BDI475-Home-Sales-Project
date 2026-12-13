@@ -78,6 +78,114 @@
     document.getElementById('q2-answer').textContent = message;
     document.getElementById('q3-answer').textContent = message;
     document.getElementById('q4-answer').textContent = message;
+    document.getElementById('q5-answer').textContent = message;
+    document.getElementById('q6-answer').textContent = message;
+  }
+
+  // Returns every item tied for the highest (or lowest) value of `key`.
+  function extremeItems(items, key, highest) {
+    var best = highest ? -Infinity : Infinity;
+    items.forEach(function (item) {
+      if (highest ? item[key] > best : item[key] < best) best = item[key];
+    });
+    return items.filter(function (item) { return Math.abs(item[key] - best) < 1e-9; });
+  }
+
+  // Linear-interpolation percentile of an already sorted array, p between 0 and 1.
+  function percentile(sorted, p) {
+    var idx = (sorted.length - 1) * p;
+    var lo = Math.floor(idx), hi = Math.ceil(idx);
+    return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+  }
+
+  // Days, as a whole number when it is one, otherwise to one decimal place.
+  function days(n) { return Number.isInteger(n) ? String(n) : n.toFixed(1); }
+
+  // Question 5: box plot of days on market per campus area.
+  function drawQ5(items, axisMax) {
+    var list = document.getElementById('q5-bars');
+    items.forEach(function (c) {
+      var li = el('li');
+      var label = el('span', 'label', c.name + ' ');
+      label.appendChild(el('small', null, '(' + number(c.n) + ' sales)'));
+
+      var track = el('span', 'track');
+      var pct = function (v) { return (v / axisMax * 100).toFixed(2) + '%'; };
+      var whisker = el('span', 'whisker');
+      whisker.style.left = pct(c.p5);
+      whisker.style.width = ((c.p95 - c.p5) / axisMax * 100).toFixed(2) + '%';
+      var box = el('span', 'box');
+      box.style.left = pct(c.p25);
+      box.style.width = ((c.p75 - c.p25) / axisMax * 100).toFixed(2) + '%';
+      var mark = el('span', 'median-mark');
+      mark.style.left = pct(c.median);
+      track.appendChild(whisker);
+      track.appendChild(box);
+      track.appendChild(mark);
+
+      var value = el('span', 'value', 'Median ' + days(c.median) + ' days');
+      value.appendChild(el('small', null, 'middle half ' + days(c.p25) + ' to ' + days(c.p75) + ' days'));
+
+      li.appendChild(label);
+      li.appendChild(track);
+      li.appendChild(value);
+      list.appendChild(li);
+    });
+  }
+
+  function answerQ5(items) {
+    var slow = extremeItems(items, 'median', true);
+    var fast = extremeItems(items, 'median', false);
+    var slowText = slow.length === 1
+      ? slow[0].name + ' has the slowest median days on market: ' + days(slow[0].median) +
+        ' days, based on ' + number(slow[0].n) + ' sales.'
+      : joinNames(slow.map(function (c) { return c.name; })) + ' tie for the slowest median days on market: ' +
+        days(slow[0].median) + ' days each.';
+    var fastText = fast.length === 1
+      ? fast[0].name + ' has the fastest median days on market: ' + days(fast[0].median) +
+        ' days, based on ' + number(fast[0].n) + ' sales.'
+      : joinNames(fast.map(function (c) { return c.name; })) + ' tie for the fastest median days on market: ' +
+        days(fast[0].median) + ' days each.';
+    document.getElementById('q5-answer').textContent = slowText + ' ' + fastText;
+  }
+
+  // Question 6: tax burden per campus area, as a dot on a shared scale.
+  function drawQ6(items, axisMax) {
+    var list = document.getElementById('q6-bars');
+    items.forEach(function (c) {
+      var li = el('li');
+      var label = el('span', 'label', c.name + ' ');
+      label.appendChild(el('small', null, '(' + number(c.n) + ' sales)'));
+
+      var track = el('span', 'track');
+      track.appendChild(el('span', 'baseline'));
+      var dot = el('span', 'dot');
+      dot.style.left = (c.rate / axisMax * 100).toFixed(2) + '%';
+      track.appendChild(dot);
+
+      var value = el('span', 'value', c.rate.toFixed(2) + '%');
+      value.appendChild(el('small', null, 'tax ' + money(c.tax) + ' on ' + money(c.price) + ' sold'));
+
+      li.appendChild(label);
+      li.appendChild(track);
+      li.appendChild(value);
+      list.appendChild(li);
+    });
+  }
+
+  function answerQ6(items) {
+    var high = extremeItems(items, 'rate', true);
+    var low = extremeItems(items, 'rate', false);
+    var highText = high.length === 1
+      ? high[0].name + ' has the highest tax burden: ' + high[0].rate.toFixed(2) +
+        '% of its total sale price.'
+      : joinNames(high.map(function (c) { return c.name; })) + ' tie for the highest tax burden: ' +
+        high[0].rate.toFixed(2) + '% each.';
+    var lowText = low.length === 1
+      ? low[0].name + ' has the lowest, at ' + low[0].rate.toFixed(2) + '%.'
+      : joinNames(low.map(function (c) { return c.name; })) + ' tie for the lowest, at ' +
+        low[0].rate.toFixed(2) + '% each.';
+    document.getElementById('q6-answer').textContent = highText + ' ' + lowText;
   }
 
   // Question 1: median of valid-price sales, one bar per city.
@@ -303,16 +411,29 @@
       var iPrice = header.indexOf('sale_price');
       var iSale = header.indexOf('sale_date');
       var iUni = header.indexOf('university');
-      if (iCity < 0 || iState < 0 || iPrice < 0 || iSale < 0 || iUni < 0) throw new Error('missing columns');
+      var iList = header.indexOf('list_date');
+      var iContract = header.indexOf('contract_date');
+      var iTax = header.indexOf('tax_annual_amount');
+      if (iCity < 0 || iState < 0 || iPrice < 0 || iSale < 0 || iUni < 0 ||
+          iList < 0 || iContract < 0 || iTax < 0) throw new Error('missing columns');
 
       var allPrices = {};   // every row, for Question 2 and Question 3
       var validPrices = {}; // valid prices only, for Questions 1, 3 and 4
       var campusYear = {};  // campus area -> year -> valid prices, for Question 4
+      var campusDays = {}; // campus area -> days on market (list to contract), for Question 5
+      var taxSum = {}, priceSum = {}, taxCount = {}; // campus area -> sums for Question 6
+      var taxBlank = 0, taxFailed = 0;                // valid-price rows left out of Question 6
       var totals = { rows: 0, under: 0, zero: 0, over: 0 };
 
       for (var r = 1; r < rows.length; r++) {
         var row = rows[r];
         if (row.length < header.length) continue; // blank line at the end of the file
+        var campus = row[iUni].trim();
+        // Question 5: days on market is contract_date minus list_date, on rows with both dates.
+        if (row[iList] && row[iContract]) {
+          var days = Math.round((Date.parse(row[iContract]) - Date.parse(row[iList])) / 86400000);
+          if (!isNaN(days)) (campusDays[campus] = campusDays[campus] || []).push(days);
+        }
         var price = parseFloat(row[iPrice]);
         if (isNaN(price)) continue;
         var name = row[iCity].trim() + ', ' + row[iState].trim();
@@ -325,9 +446,19 @@
           (validPrices[name] = validPrices[name] || []).push(price);
           var year = row[iSale].slice(0, 4);
           if (year === '2024' || year === '2025') {
-            var campus = row[iUni].trim();
             campusYear[campus] = campusYear[campus] || {};
             (campusYear[campus][year] = campusYear[campus][year] || []).push(price);
+          }
+          // Question 6: keep a tax amount only if it is above $0 and below 10% of the sale price.
+          var tax = parseFloat(row[iTax]);
+          if (isNaN(tax)) {
+            taxBlank++;
+          } else if (tax > 0 && tax < 0.1 * price) {
+            taxSum[campus] = (taxSum[campus] || 0) + tax;
+            priceSum[campus] = (priceSum[campus] || 0) + price;
+            taxCount[campus] = (taxCount[campus] || 0) + 1;
+          } else {
+            taxFailed++;
           }
         }
       }
@@ -377,6 +508,35 @@
       q4Items.sort(function (a, b) { return b.change - a.change; });
       drawQ4(q4Items);
       answerQ4(q4Items);
+
+      // Question 5: percentiles of days on market, one box per campus area.
+      var q5Items = Object.keys(campusDays).map(function (campus) {
+        var sorted = campusDays[campus].slice().sort(function (a, b) { return a - b; });
+        return {
+          name: campus, n: sorted.length, median: median(sorted),
+          p5: percentile(sorted, 0.05), p25: percentile(sorted, 0.25),
+          p75: percentile(sorted, 0.75), p95: percentile(sorted, 0.95)
+        };
+      });
+      q5Items.sort(function (a, b) { return b.median - a.median || a.name.localeCompare(b.name); });
+      var q5Max = Math.ceil(Math.max.apply(null, q5Items.map(function (c) { return c.p95; })) / 10) * 10;
+      drawQ5(q5Items, q5Max);
+      answerQ5(q5Items);
+
+      // Question 6: total tax divided by total sale price, per campus area.
+      var q6Items = Object.keys(taxSum).map(function (campus) {
+        return {
+          name: campus, n: taxCount[campus], tax: taxSum[campus], price: priceSum[campus],
+          rate: taxSum[campus] / priceSum[campus] * 100
+        };
+      });
+      q6Items.sort(function (a, b) { return b.rate - a.rate || a.name.localeCompare(b.name); });
+      var q6Max = Math.ceil(Math.max.apply(null, q6Items.map(function (c) { return c.rate; })) * 2) / 2;
+      drawQ6(q6Items, q6Max);
+      answerQ6(q6Items);
+      document.getElementById('q6-explain').textContent =
+        number(taxBlank) + ' valid-price sales have no tax amount, and ' + number(taxFailed) +
+        ' have a tax amount of $0 or at least 10% of the sale price. Those rows are left out of Question 6.';
     })
     .catch(function () {
       showError('The page could not load the data file. Try reloading the page.');

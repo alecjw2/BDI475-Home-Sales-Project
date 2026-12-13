@@ -70,6 +70,35 @@
       </p>
       <ol class="diverge-list" id="q4-bars"></ol>
     </section>
+
+    <section class="question" id="q5" aria-labelledby="q5-title">
+      <h2 id="q5-title">Question 5: What is the median days on market for each campus area, and which is slowest and fastest?</h2>
+      <p class="answer" id="q5-answer" role="status">Loading the data…</p>
+      <p class="note">
+        Rule: every row that has both a list_date and a contract_date, with no price rule. Days on
+        market is contract_date minus list_date, as the data description sheet defines it (not
+        sale_date). Blank dates are left out, not counted as zero. Campus area is the university column.
+        Each campus area has a box from the 25th to the 75th percentile of its days on market, a line
+        at the median, and whiskers from the 5th to the 95th percentile. All campus areas share one
+        scale, from 0 days to the largest 95th percentile, rounded up to the next 10. Campus areas are
+        sorted from slowest median to fastest.
+      </p>
+      <ol class="range-list" id="q5-bars"></ol>
+    </section>
+
+    <section class="question" id="q6" aria-labelledby="q6-title">
+      <h2 id="q6-title">Question 6: What is each campus area's annual property tax as a percent of total sale price?</h2>
+      <p class="answer" id="q6-answer" role="status">Loading the data…</p>
+      <p class="note">
+        Rule: valid prices only (sale prices from $10,000 to $5,000,000 inclusive), and a tax_annual_amount
+        greater than $0 and less than 10% of the sale price. For each campus area, the sum of
+        tax_annual_amount is divided by the sum of sale_price. Each dot is one campus area, on one scale
+        from 0% to the highest rate, rounded up to the next half percent. Campus areas are sorted from
+        highest tax burden to lowest.
+      </p>
+      <ol class="dot-list" id="q6-bars"></ol>
+      <p class="note" id="q6-explain"></p>
+    </section>
   </main>
 
   <footer>

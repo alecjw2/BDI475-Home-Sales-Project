@@ -175,20 +175,105 @@ a { color: var(--median); }
 .diverge-list .value { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
 .diverge-list .value small { display: block; color: var(--muted); }
 
+/* Question 5: box plot, one row per campus area. Whiskers, box and median share one scale. */
+.range-list { list-style: none; margin: 0; padding: 0; }
+.range-list li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr) minmax(7rem, auto);
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.92rem;
+}
+.range-list .label small { display: block; color: var(--muted); }
+.range-list .track {
+  position: relative;
+  display: block;
+  background: var(--track);
+  border-radius: 3px;
+  height: 1.3rem;
+  min-width: 0;
+}
+.range-list .whisker {
+  position: absolute;
+  top: 50%;
+  height: 1px;
+  background: var(--muted);
+}
+.range-list .box {
+  position: absolute;
+  top: 0.2rem;
+  bottom: 0.2rem;
+  background: var(--median);
+  opacity: 0.55;
+  border-radius: 2px;
+}
+.range-list .median-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+}
+.range-list .value { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.range-list .value small { display: block; color: var(--muted); }
+
+/* Question 6: one dot per campus area on a shared scale. */
+.dot-list { list-style: none; margin: 0; padding: 0; }
+.dot-list li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr) minmax(7rem, auto);
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.92rem;
+}
+.dot-list .label small { display: block; color: var(--muted); }
+.dot-list .track {
+  position: relative;
+  display: block;
+  height: 1.3rem;
+  min-width: 0;
+}
+.dot-list .baseline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--rule);
+}
+.dot-list .dot {
+  position: absolute;
+  top: 50%;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin: -0.45rem 0 0 -0.45rem;
+  border-radius: 50%;
+  background: var(--mean);
+}
+.dot-list .value { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.dot-list .value small { display: block; color: var(--muted); }
+
 /* Phones: each row becomes a stack, so nothing needs sideways scrolling. */
 @media (max-width: 40rem) {
   h1 { font-size: 1.5rem; }
   .bars li,
   .bars.dual li,
   .rank-list li,
-  .diverge-list li {
+  .diverge-list li,
+  .range-list li,
+  .dot-list li {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.25rem;
     margin-bottom: 0.9rem;
   }
   .bars .value,
   .diverge-list .value,
-  .rank-list .change { text-align: left; }
+  .rank-list .change,
+  .range-list .value,
+  .dot-list .value { text-align: left; }
 }
 
 footer {
