@@ -11,7 +11,10 @@ The report page (`index.html`) has one section per question. Every number is com
 - **Question 1** uses valid prices only: sale prices from $10,000 to $5,000,000 inclusive. It shows the median sale price of each city, with the number of sales in brackets, sorted from highest to lowest.
 - **Question 2** uses all rows, with no price rule. It shows the mean and median of each city, with the gap (mean minus median, divided by median) sorted from largest to smallest.
 
-Cities are named as city and state together, for example "Champaign, IL". If cities tie, all of them are named.
+- **Question 3** ranks the cities by mean sale price twice: once with all rows, and once with valid prices only. It shows which cities change rank, and by how many places. Rank 1 is the highest mean.
+- **Question 4** uses valid prices only, grouped by the year of `sale_date`. It shows the percent change in each campus area's median sale price from 2024 to 2025, sorted from the largest increase to the largest decrease.
+
+Cities are named as city and state together, for example "Champaign, IL". Campus areas are the `university` column. If cities or campus areas tie, all of them are named.
 
 ## Tools we used
 

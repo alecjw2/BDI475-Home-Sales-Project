@@ -76,6 +76,8 @@
   function showError(message) {
     document.getElementById('q1-answer').textContent = message;
     document.getElementById('q2-answer').textContent = message;
+    document.getElementById('q3-answer').textContent = message;
+    document.getElementById('q4-answer').textContent = message;
   }
 
   // Question 1: median of valid-price sales, one bar per city.
@@ -172,6 +174,122 @@
     document.getElementById('q2-explain').textContent = explain.join(' ');
   }
 
+  function ordinal(n) {
+    var lastTwo = n % 100;
+    if (lastTwo >= 11 && lastTwo <= 13) return n + 'th';
+    var suffix = { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th';
+    return n + suffix;
+  }
+
+  function signedPercent(n) {
+    return (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(1) + '%';
+  }
+
+  // Small counts as words at the start of a sentence, larger counts as digits.
+  function countWord(n) {
+    var words = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+    return n < words.length ? words[n] : String(n);
+  }
+
+  // Rank 1 is the largest value. Items tied on the value share a rank.
+  function rankBy(items, valueKey, rankKey) {
+    items.forEach(function (a) {
+      a[rankKey] = 1 + items.filter(function (b) { return b[valueKey] > a[valueKey] + 1e-9; }).length;
+    });
+  }
+
+  // Question 3: rank cities by mean with all rows, then by mean with valid prices.
+  function drawQ3(items) {
+    var list = document.getElementById('q3-list');
+    items.forEach(function (c) {
+      var li = el('li');
+      var change = c.allRank - c.validRank; // positive means the city moved up
+      if (change !== 0) li.className = 'moved';
+      li.appendChild(el('span', 'label', c.name));
+
+      var detail = el('span', 'detail');
+      detail.appendChild(el('span', null, 'All rows: rank ' + c.allRank + ', mean ' + money(c.allMean)));
+      detail.appendChild(el('span', null, 'Valid prices: rank ' + c.validRank + ', mean ' + money(c.validMean)));
+      li.appendChild(detail);
+
+      var text = change === 0 ? 'No change' :
+        (change > 0 ? 'Up ' : 'Down ') + Math.abs(change) + (Math.abs(change) === 1 ? ' place' : ' places');
+      li.appendChild(el('span', 'change', text));
+      list.appendChild(li);
+    });
+  }
+
+  function answerQ3(items) {
+    var changed = items.filter(function (c) { return c.allRank !== c.validRank; });
+    var text;
+    if (changed.length === 0) {
+      text = 'No city changes rank when the price rule is applied.';
+    } else {
+      text = countWord(changed.length) + (changed.length === 1 ? ' city changes' : ' cities change') +
+        ' rank when the price rule is applied. ' + changed.map(function (c) {
+          var places = Math.abs(c.allRank - c.validRank);
+          return c.name + (c.validRank > c.allRank ? ' falls ' : ' rises ') + places +
+            (places === 1 ? ' place' : ' places') + ', from ' + ordinal(c.allRank) +
+            ' with all rows to ' + ordinal(c.validRank) + ' with valid prices.';
+        }).join(' ') + ' The other cities keep their rank.';
+    }
+    document.getElementById('q3-answer').textContent = text;
+  }
+
+  // Question 4: percent change in the median valid price, 2024 to 2025, by campus area.
+  function drawQ4(items) {
+    var list = document.getElementById('q4-bars');
+    var maxAbs = 0;
+    items.forEach(function (c) { maxAbs = Math.max(maxAbs, Math.abs(c.change)); });
+    items.forEach(function (c) {
+      var li = el('li');
+      var label = el('span', 'label', c.name);
+      label.appendChild(el('small', null, '2024: ' + number(c.n24) + ' sales · 2025: ' + number(c.n25) + ' sales'));
+
+      var track = el('span', 'track');
+      track.appendChild(el('span', 'zero'));
+      var bar = el('span', 'bar ' + (c.change >= 0 ? 'up' : 'down'));
+      var half = Math.abs(c.change) / maxAbs * 50;
+      bar.style.left = (c.change >= 0 ? 50 : 50 - half).toFixed(2) + '%';
+      bar.style.width = half.toFixed(2) + '%';
+      track.appendChild(bar);
+
+      var value = el('span', 'value', signedPercent(c.change));
+      value.appendChild(el('small', null, money(c.median2024) + ' to ' + money(c.median2025)));
+
+      li.appendChild(label);
+      li.appendChild(track);
+      li.appendChild(value);
+      list.appendChild(li);
+    });
+  }
+
+  function answerQ4(items) {
+    var top = topItems(items, 'change');
+    var decreases = items.filter(function (c) { return c.change < 0; });
+    var minSales = Math.min.apply(null, items.map(function (c) { return Math.min(c.n24, c.n25); }));
+
+    var text;
+    if (top.length === 1) {
+      text = top[0].name + ' had the largest increase: its median valid sale price rose ' +
+        signedPercent(top[0].change).replace('+', '') + ', from ' + money(top[0].median2024) +
+        ' in 2024 to ' + money(top[0].median2025) + ' in 2025.';
+    } else {
+      text = joinNames(top.map(function (c) { return c.name; })) + ' tie for the largest increase, ' +
+        signedPercent(top[0].change) + ' each.';
+    }
+    if (decreases.length === 0) {
+      text += ' No campus area had a decrease.';
+    } else {
+      text += ' ' + countWord(decreases.length) + (decreases.length === 1 ? ' campus area had' : ' campus areas had') +
+        ' a decrease: ' + joinNames(decreases.map(function (c) {
+          return c.name + ' (' + signedPercent(c.change) + ')';
+        })) + '.';
+    }
+    text += ' Every campus area has at least ' + number(minSales) + ' valid sales in each year.';
+    document.getElementById('q4-answer').textContent = text;
+  }
+
   fetch(DATA_URL)
     .then(function (response) {
       if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -183,10 +301,13 @@
       var iCity = header.indexOf('city');
       var iState = header.indexOf('state');
       var iPrice = header.indexOf('sale_price');
-      if (iCity < 0 || iState < 0 || iPrice < 0) throw new Error('missing columns');
+      var iSale = header.indexOf('sale_date');
+      var iUni = header.indexOf('university');
+      if (iCity < 0 || iState < 0 || iPrice < 0 || iSale < 0 || iUni < 0) throw new Error('missing columns');
 
-      var allPrices = {};   // every row, for Question 2
-      var validPrices = {}; // valid prices only, for Question 1
+      var allPrices = {};   // every row, for Question 2 and Question 3
+      var validPrices = {}; // valid prices only, for Questions 1, 3 and 4
+      var campusYear = {};  // campus area -> year -> valid prices, for Question 4
       var totals = { rows: 0, under: 0, zero: 0, over: 0 };
 
       for (var r = 1; r < rows.length; r++) {
@@ -202,6 +323,12 @@
         (allPrices[name] = allPrices[name] || []).push(price);
         if (price >= MIN_PRICE && price <= MAX_PRICE) {
           (validPrices[name] = validPrices[name] || []).push(price);
+          var year = row[iSale].slice(0, 4);
+          if (year === '2024' || year === '2025') {
+            var campus = row[iUni].trim();
+            campusYear[campus] = campusYear[campus] || {};
+            (campusYear[campus][year] = campusYear[campus][year] || []).push(price);
+          }
         }
       }
 
@@ -223,6 +350,33 @@
       q2Cities.sort(function (a, b) { return b.gap - a.gap; });
       drawQ2(q2Cities);
       answerQ2(q2Cities, totals);
+
+      var q3Items = [];
+      q2Cities.forEach(function (c) {
+        var valid = validPrices[c.name];
+        if (!valid) return;
+        q3Items.push({ name: c.name, allMean: c.mean, validMean: mean(valid) });
+      });
+      rankBy(q3Items, 'allMean', 'allRank');
+      rankBy(q3Items, 'validMean', 'validRank');
+      q3Items.sort(function (a, b) { return a.allRank - b.allRank || a.name.localeCompare(b.name); });
+      drawQ3(q3Items);
+      answerQ3(q3Items);
+
+      var q4Items = [];
+      Object.keys(campusYear).forEach(function (campus) {
+        var years = campusYear[campus];
+        if (!years['2024'] || !years['2025']) return;
+        var m24 = median(years['2024']);
+        var m25 = median(years['2025']);
+        q4Items.push({
+          name: campus, n24: years['2024'].length, n25: years['2025'].length,
+          median2024: m24, median2025: m25, change: (m25 - m24) / m24 * 100
+        });
+      });
+      q4Items.sort(function (a, b) { return b.change - a.change; });
+      drawQ4(q4Items);
+      answerQ4(q4Items);
     })
     .catch(function () {
       showError('The page could not load the data file. Try reloading the page.');

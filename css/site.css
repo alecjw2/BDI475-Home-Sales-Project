@@ -8,6 +8,8 @@
   --mean: #c8683b;
   --track: #eef1f4;
   --answer-bg: #f2f6fb;
+  --up: #2f6fb3;
+  --down: #b3412e;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -20,6 +22,8 @@
     --mean: #f0a27c;
     --track: #242a31;
     --answer-bg: #1d2630;
+    --up: #7fb0e8;
+    --down: #f0857a;
   }
 }
 
@@ -117,16 +121,74 @@ a { color: var(--median); }
 .bars.dual .fill-mean { background: var(--mean); }
 .bars.dual .value small { display: block; color: var(--muted); }
 
+/* Question 3: one row per city, with the two ranks and the change. */
+.rank-list { list-style: none; margin: 0; padding: 0; }
+.rank-list li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) minmax(6rem, auto);
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.92rem;
+}
+.rank-list li.moved { font-weight: 600; }
+.rank-list .detail { font-variant-numeric: tabular-nums; }
+.rank-list .detail span { display: block; }
+.rank-list .detail span + span { color: var(--muted); }
+.rank-list .change { text-align: right; white-space: nowrap; }
+
+/* Question 4: diverging bars, with the zero line in the middle of each track. */
+.diverge-list { list-style: none; margin: 0; padding: 0; }
+.diverge-list li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr) minmax(7rem, auto);
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.92rem;
+}
+.diverge-list .label small { display: block; color: var(--muted); }
+.diverge-list .track {
+  position: relative;
+  display: block;
+  background: var(--track);
+  border-radius: 3px;
+  height: 1.3rem;
+  min-width: 0;
+}
+.diverge-list .zero {
+  position: absolute;
+  left: 50%;
+  top: -0.2rem;
+  bottom: -0.2rem;
+  width: 1px;
+  background: var(--muted);
+}
+.diverge-list .bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+}
+.diverge-list .bar.up { background: var(--up); }
+.diverge-list .bar.down { background: var(--down); }
+.diverge-list .value { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.diverge-list .value small { display: block; color: var(--muted); }
+
 /* Phones: each row becomes a stack, so nothing needs sideways scrolling. */
 @media (max-width: 40rem) {
   h1 { font-size: 1.5rem; }
   .bars li,
-  .bars.dual li {
+  .bars.dual li,
+  .rank-list li,
+  .diverge-list li {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.25rem;
     margin-bottom: 0.9rem;
   }
-  .bars .value { text-align: left; }
+  .bars .value,
+  .diverge-list .value,
+  .rank-list .change { text-align: left; }
 }
 
 footer {
