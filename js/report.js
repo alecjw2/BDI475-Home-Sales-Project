@@ -80,6 +80,8 @@
     document.getElementById('q4-answer').textContent = message;
     document.getElementById('q5-answer').textContent = message;
     document.getElementById('q6-answer').textContent = message;
+    document.getElementById('q7-answer').textContent = message;
+    document.getElementById('q8-answer').textContent = message;
   }
 
   // Returns every item tied for the highest (or lowest) value of `key`.
@@ -398,6 +400,136 @@
     document.getElementById('q4-answer').textContent = text;
   }
 
+  // Questions 7 and 8 use these: every valid-price sale, with its city, bedrooms and days on market.
+  var q78 = { records: [], cities: [] };
+
+  function clearList(list) {
+    while (list.firstChild) list.removeChild(list.firstChild);
+  }
+
+  function bedroomsText(n) { return n + (n === 1 ? ' bedroom' : ' bedrooms'); }
+
+  // Question 7: median valid sale price per city, for homes with exactly the chosen number of bedrooms.
+  function drawQ7() {
+    var answer = document.getElementById('q7-answer');
+    var list = document.getElementById('q7-bars');
+    var raw = document.getElementById('q7-beds').value.trim();
+    var beds = Number(raw);
+    clearList(list);
+    if (raw === '' || !Number.isInteger(beds) || beds < 0) {
+      answer.textContent = 'Enter a whole number of bedrooms, such as 3, to see the answer.';
+      return;
+    }
+
+    var cities = q78.cities.map(function (name) {
+      var prices = [];
+      q78.records.forEach(function (r) {
+        if (r.city === name && r.beds === beds) prices.push(r.price);
+      });
+      return { name: name, n: prices.length, median: prices.length ? median(prices) : null };
+    });
+    var byName = function (a, b) { return a.name.localeCompare(b.name); };
+    var withSales = cities.filter(function (c) { return c.n > 0; })
+      .sort(function (a, b) { return a.median - b.median || byName(a, b); });
+    var noSales = cities.filter(function (c) { return c.n === 0; }).sort(byName);
+    var max = withSales.length ? withSales[withSales.length - 1].median : 0;
+
+    withSales.concat(noSales).forEach(function (c) {
+      var li = el('li');
+      var label = el('span', 'label', c.name + ' ');
+      label.appendChild(el('small', null, '(' + number(c.n) + ' sales)'));
+      var track = el('span', 'track');
+      if (c.n > 0) {
+        var fill = el('span', 'fill');
+        fill.style.width = (c.median / max * 100).toFixed(2) + '%';
+        track.appendChild(fill);
+      }
+      li.appendChild(label);
+      li.appendChild(track);
+      li.appendChild(el('span', 'value', c.n > 0 ? money(c.median) : 'No sales'));
+      list.appendChild(li);
+    });
+
+    if (withSales.length === 0) {
+      answer.textContent = 'No sale in these cities has ' + bedroomsText(beds) +
+        ' and a valid price ($10,000 to $5,000,000).';
+      return;
+    }
+    var low = extremeItems(withSales, 'median', false);
+    answer.textContent = low.length === 1
+      ? low[0].name + ' has the lowest median sale price for ' + bedroomsText(beds) + ': ' +
+        money(low[0].median) + ', based on ' + number(low[0].n) + ' valid sales.'
+      : joinNames(low.map(function (c) { return c.name; })) + ' tie for the lowest median sale price for ' +
+        bedroomsText(beds) + ': ' + money(low[0].median) + ' each.';
+  }
+
+  // Question 8: median days on market per city, for sales with a price in the chosen range.
+  function drawQ8() {
+    var answer = document.getElementById('q8-answer');
+    var list = document.getElementById('q8-bars');
+    var minRaw = document.getElementById('q8-min').value.trim();
+    var maxRaw = document.getElementById('q8-max').value.trim();
+    clearList(list);
+    var lo = MIN_PRICE, hi = MAX_PRICE;
+    if (minRaw !== '') lo = Math.max(MIN_PRICE, Number(minRaw));
+    if (maxRaw !== '') hi = Math.min(MAX_PRICE, Number(maxRaw));
+    if (isNaN(lo) || isNaN(hi)) {
+      answer.textContent = 'Enter a price in dollars for the minimum and for the maximum.';
+      return;
+    }
+
+    var cities = q78.cities.map(function (name) {
+      var days = [];
+      q78.records.forEach(function (r) {
+        if (r.city === name && r.dom !== null && r.price >= lo && r.price <= hi) days.push(r.dom);
+      });
+      return { name: name, n: days.length, median: days.length ? median(days) : null };
+    });
+    var byName = function (a, b) { return a.name.localeCompare(b.name); };
+    var withSales = cities.filter(function (c) { return c.n > 0; })
+      .sort(function (a, b) { return a.median - b.median || byName(a, b); });
+    var noSales = cities.filter(function (c) { return c.n === 0; }).sort(byName);
+    var top = withSales.length ? withSales[withSales.length - 1].median : 10;
+    var axisMax = Math.max(10, Math.ceil(top / 10) * 10);
+    var pct = function (v) { return (v / axisMax * 100).toFixed(2) + '%'; };
+
+    withSales.concat(noSales).forEach(function (c) {
+      var li = el('li');
+      var label = el('span', 'label', c.name + ' ');
+      label.appendChild(el('small', null, c.n > 0 ? '(' + number(c.n) + ' sales)' : '(no sales)'));
+      var track = el('span', 'track');
+      track.appendChild(el('span', 'baseline'));
+      if (c.n > 0) {
+        var dot = el('span', 'dot');
+        dot.style.left = pct(c.median);
+        track.appendChild(dot);
+      }
+      var value = c.n > 0 ? el('span', 'value', days(c.median) + ' days') : el('span', 'value', 'No sales');
+      if (c.n > 0) value.appendChild(el('small', null, 'based on ' + number(c.n) + ' sales'));
+      li.appendChild(label);
+      li.appendChild(track);
+      li.appendChild(value);
+      list.appendChild(li);
+    });
+
+    var range = 'sales priced from ' + money(lo) + ' to ' + money(hi);
+    if (lo > hi) {
+      answer.textContent = 'No sale fits this range, because the minimum is above the maximum, ' +
+        'or the maximum is below $10,000.';
+      return;
+    }
+    if (withSales.length === 0) {
+      answer.textContent = 'No ' + range + ' has both a list date and a contract date.';
+      return;
+    }
+    var fast = extremeItems(withSales, 'median', false);
+    answer.textContent = fast.length === 1
+      ? fast[0].name + ' has the shortest median days on market: ' + days(fast[0].median) +
+        ' days, based on ' + number(fast[0].n) + ' ' + range + '.'
+      : joinNames(fast.map(function (c) { return c.name; })) + ' tie for the shortest median days on market: ' +
+        days(fast[0].median) + ' days each, for ' + range + '.';
+  }
+
   fetch(DATA_URL)
     .then(function (response) {
       if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -414,8 +546,9 @@
       var iList = header.indexOf('list_date');
       var iContract = header.indexOf('contract_date');
       var iTax = header.indexOf('tax_annual_amount');
+      var iBeds = header.indexOf('beds');
       if (iCity < 0 || iState < 0 || iPrice < 0 || iSale < 0 || iUni < 0 ||
-          iList < 0 || iContract < 0 || iTax < 0) throw new Error('missing columns');
+          iList < 0 || iContract < 0 || iTax < 0 || iBeds < 0) throw new Error('missing columns');
 
       var allPrices = {};   // every row, for Question 2 and Question 3
       var validPrices = {}; // valid prices only, for Questions 1, 3 and 4
@@ -424,15 +557,20 @@
       var taxSum = {}, priceSum = {}, taxCount = {}; // campus area -> sums for Question 6
       var taxBlank = 0, taxFailed = 0;                // valid-price rows left out of Question 6
       var totals = { rows: 0, under: 0, zero: 0, over: 0 };
+      var q78Records = []; // valid-price sales, for Questions 7 and 8: city, beds, price, days on market
 
       for (var r = 1; r < rows.length; r++) {
         var row = rows[r];
         if (row.length < header.length) continue; // blank line at the end of the file
         var campus = row[iUni].trim();
-        // Question 5: days on market is contract_date minus list_date, on rows with both dates.
+        // Questions 5 and 8: days on market is contract_date minus list_date, on rows with both dates.
+        var dom = null;
         if (row[iList] && row[iContract]) {
           var days = Math.round((Date.parse(row[iContract]) - Date.parse(row[iList])) / 86400000);
-          if (!isNaN(days)) (campusDays[campus] = campusDays[campus] || []).push(days);
+          if (!isNaN(days)) {
+            dom = days;
+            (campusDays[campus] = campusDays[campus] || []).push(days);
+          }
         }
         var price = parseFloat(row[iPrice]);
         if (isNaN(price)) continue;
@@ -444,6 +582,7 @@
         (allPrices[name] = allPrices[name] || []).push(price);
         if (price >= MIN_PRICE && price <= MAX_PRICE) {
           (validPrices[name] = validPrices[name] || []).push(price);
+          q78Records.push({ city: name, beds: parseFloat(row[iBeds]), price: price, dom: dom });
           var year = row[iSale].slice(0, 4);
           if (year === '2024' || year === '2025') {
             campusYear[campus] = campusYear[campus] || {};
@@ -537,6 +676,14 @@
       document.getElementById('q6-explain').textContent =
         number(taxBlank) + ' valid-price sales have no tax amount, and ' + number(taxFailed) +
         ' have a tax amount of $0 or at least 10% of the sale price. Those rows are left out of Question 6.';
+
+      // Questions 7 and 8: answered on load, and again whenever an input changes.
+      q78 = { records: q78Records, cities: Object.keys(allPrices).sort() };
+      drawQ7();
+      drawQ8();
+      document.getElementById('q7-beds').addEventListener('input', drawQ7);
+      document.getElementById('q8-min').addEventListener('input', drawQ8);
+      document.getElementById('q8-max').addEventListener('input', drawQ8);
     })
     .catch(function () {
       showError('The page could not load the data file. Try reloading the page.');

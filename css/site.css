@@ -256,6 +256,25 @@ a { color: var(--median); }
 .dot-list .value { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
 .dot-list .value small { display: block; color: var(--muted); }
 
+/* Questions 7 and 8: input controls above the answer. */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0 0 1rem;
+  font-size: 0.92rem;
+}
+.controls input {
+  font: inherit;
+  width: 9rem;
+  padding: 0.3rem 0.5rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+
 /* Phones: each row becomes a stack, so nothing needs sideways scrolling. */
 @media (max-width: 40rem) {
   h1 { font-size: 1.5rem; }
