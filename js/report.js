@@ -403,6 +403,31 @@
   // Questions 7 and 8 use these: every valid-price sale, with its city, bedrooms and days on market.
   var q78 = { records: [], cities: [] };
 
+  // Shareable settings: the Question 7 and 8 inputs are kept in the page address, for example
+  // ?beds=3&min=10000&max=400000, so a copied link opens with the same settings.
+  var SETTING_PARAMS = { 'q7-beds': 'beds', 'q8-min': 'min', 'q8-max': 'max' };
+
+  // Copies the input values into the address, leaving any other parameters as they are.
+  function saveSettingsToUrl() {
+    var params = new URLSearchParams(window.location.search);
+    Object.keys(SETTING_PARAMS).forEach(function (id) {
+      params.set(SETTING_PARAMS[id], document.getElementById(id).value.trim());
+    });
+    var query = params.toString();
+    window.history.replaceState(null, '', window.location.pathname + '?' + query + window.location.hash);
+  }
+
+  // Fills the inputs from the address. A value that is not a number is ignored.
+  function loadSettingsFromUrl() {
+    var params = new URLSearchParams(window.location.search);
+    Object.keys(SETTING_PARAMS).forEach(function (id) {
+      var raw = params.get(SETTING_PARAMS[id]);
+      if (raw === null) return;
+      raw = raw.trim();
+      if (raw === '' || !isNaN(Number(raw))) document.getElementById(id).value = raw;
+    });
+  }
+
   function clearList(list) {
     while (list.firstChild) list.removeChild(list.firstChild);
   }
@@ -679,11 +704,12 @@
 
       // Questions 7 and 8: answered on load, and again whenever an input changes.
       q78 = { records: q78Records, cities: Object.keys(allPrices).sort() };
+      loadSettingsFromUrl();
       drawQ7();
       drawQ8();
-      document.getElementById('q7-beds').addEventListener('input', drawQ7);
-      document.getElementById('q8-min').addEventListener('input', drawQ8);
-      document.getElementById('q8-max').addEventListener('input', drawQ8);
+      document.getElementById('q7-beds').addEventListener('input', function () { saveSettingsToUrl(); drawQ7(); });
+      document.getElementById('q8-min').addEventListener('input', function () { saveSettingsToUrl(); drawQ8(); });
+      document.getElementById('q8-max').addEventListener('input', function () { saveSettingsToUrl(); drawQ8(); });
     })
     .catch(function () {
       showError('The page could not load the data file. Try reloading the page.');

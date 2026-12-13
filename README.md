@@ -14,6 +14,7 @@ The report page (`index.html`) has one section per question. Every number is com
 - **Question 3** ranks the cities by mean sale price twice: once with all rows, and once with valid prices only. It shows which cities change rank, and by how many places. Rank 1 is the highest mean.
 - **Question 4** uses valid prices only, grouped by the year of `sale_date`. It shows the percent change in each campus area's median sale price from 2024 to 2025, sorted from the largest increase to the largest decrease.
 - **Question 7** uses valid prices only and the bedroom count typed in the box (exactly that number, from the `beds` column). It shows each city's median sale price, with the number of sales, sorted from lowest to highest.
+- The Question 7 and 8 settings are saved in the page address (for example `?beds=3&min=10000&max=400000`), so a copied link opens with the same settings.
 - **Question 8** uses the price range typed in the two boxes, both ends included, and always applies the valid-price rule on top of it. It shows each city's median days on market (contract_date minus list_date, as in Question 5), with the number of sales used, sorted from shortest to longest.
 
 Cities are named as city and state together, for example "Champaign, IL". Campus areas are the `university` column. If cities or campus areas tie, all of them are named.
