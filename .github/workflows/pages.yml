@@ -37,6 +37,17 @@ jobs:
         uses: actions/upload-pages-artifact@v4
         with:
           path: .
+      # The uploaded artifact is sometimes not listed for a few seconds, so wait before publishing
+      - name: Give the artifact time to appear
+        run: sleep 30
       - name: Publish to GitHub Pages
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      # If the first publish could not find the artifact, wait and try once more
+      - name: Wait and publish again if the first try failed
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - name: Publish to GitHub Pages (retry)
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
