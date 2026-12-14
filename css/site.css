@@ -1,55 +1,62 @@
 /* Light colors are the default. Dark colors apply when the system asks for dark, unless the reader
    chooses light, or chooses dark with the Dark mode button (which sets data-theme on the page). */
+/* Palette: black text and dark blue accents, on white (light) or near-black (dark). */
 :root {
   color-scheme: light;
-  --text: #1d1f22;
-  --muted: #5a6068;
+  --text: #0b0f16;
+  --muted: #4a5466;
   --bg: #ffffff;
-  --rule: #d8dce1;
-  --median: #2f6fb3;
-  --mean: #c8683b;
-  --track: #eef1f4;
-  --answer-bg: #f2f6fb;
-  --up: #2f6fb3;
-  --down: #b3412e;
+  --rule: #d3dae5;
+  --navy: #0f2747;
+  --median: #1e3a64;
+  --mean: #4f7cb0;
+  --track: #e9eef5;
+  --answer-bg: #eef3fa;
+  --up: #1e3a64;
+  --down: #9b2c2c;
   --marker-ring: #ffffff;
   --button-bg: #ffffff;
-  --land: #dfe5ec;
+  --land: #d6dfeb;
+  --on-navy: #ffffff;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --text: #e8eaed;
-  --muted: #aab0b6;
-  --bg: #15181c;
-  --rule: #3a4048;
-  --median: #7fb0e8;
-  --mean: #f0a27c;
-  --track: #242a31;
-  --answer-bg: #1d2630;
-  --up: #7fb0e8;
-  --down: #f0857a;
-  --marker-ring: #15181c;
-  --button-bg: #242a31;
-  --land: #2e3640;
+  --text: #e8edf4;
+  --muted: #a7b1c2;
+  --bg: #07090d;
+  --rule: #2a3442;
+  --navy: #0b1d38;
+  --median: #7fa6d6;
+  --mean: #b3cde9;
+  --track: #161d28;
+  --answer-bg: #0f1a2b;
+  --up: #7fa6d6;
+  --down: #e0877e;
+  --marker-ring: #07090d;
+  --button-bg: #161d28;
+  --land: #1d2836;
+  --on-navy: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --text: #e8eaed;
-    --muted: #aab0b6;
-    --bg: #15181c;
-    --rule: #3a4048;
-    --median: #7fb0e8;
-    --mean: #f0a27c;
-    --track: #242a31;
-    --answer-bg: #1d2630;
-    --up: #7fb0e8;
-    --down: #f0857a;
-    --marker-ring: #15181c;
-    --button-bg: #242a31;
-    --land: #2e3640;
+    --text: #e8edf4;
+    --muted: #a7b1c2;
+    --bg: #07090d;
+    --rule: #2a3442;
+    --navy: #0b1d38;
+    --median: #7fa6d6;
+    --mean: #b3cde9;
+    --track: #161d28;
+    --answer-bg: #0f1a2b;
+    --up: #7fa6d6;
+    --down: #e0877e;
+    --marker-ring: #07090d;
+    --button-bg: #161d28;
+    --land: #1d2836;
+    --on-navy: #ffffff;
   }
 }
 
@@ -276,26 +283,70 @@ button {
 
 body {
   margin: 0 auto;
-  max-width: 56rem;
-  padding: 2rem 1rem 3rem;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.5;
+  max-width: 78rem;
+  padding: 0 clamp(1rem, 3vw, 2.5rem) 3rem;
+  font-family: "Source Sans 3", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-size: 1.02rem;
+  line-height: 1.55;
   color: var(--text);
   background: var(--bg);
   overflow-wrap: break-word;
 }
 
-h1 { font-size: 1.9rem; margin: 0 0 0.5rem; }
-h2 { font-size: 1.25rem; margin: 0 0 0.75rem; }
+h1, h2, h3 {
+  font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
 
-a { color: var(--median); }
+h1 { font-size: 2.2rem; margin: 0 0 0.5rem; line-height: 1.2; }
+h2 { font-size: 1.4rem; margin: 0 0 0.75rem; line-height: 1.3; color: var(--navy); }
+[data-theme="dark"] h2 { color: var(--text); }
+h3 { color: var(--text); }
 
-.intro { margin-bottom: 2rem; }
-.intro p { color: var(--muted); margin: 0; }
+a { color: var(--median); text-underline-offset: 2px; }
+
+/* Header band: navy, with a line-art skyline graphic on the right. */
+.intro {
+  position: relative;
+  margin: 0 calc(50% - 50vw) 2.5rem;
+  padding: 2.5rem clamp(1rem, 3vw, 2.5rem) 2.25rem;
+  background: linear-gradient(120deg, #05101f 0%, var(--navy) 60%, #1b3d6b 100%);
+  color: var(--on-navy);
+  overflow: hidden;
+}
+.intro-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: min(42rem, 60%);
+  height: auto;
+  opacity: 0.22;
+  pointer-events: none;
+}
+.intro h1 { color: var(--on-navy); position: relative; }
+.intro p { color: #d5dfee; margin: 0; max-width: 52rem; position: relative; }
+.intro a { color: #ffffff; }
+.intro .theme-toggle {
+  color: var(--on-navy);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+.intro .theme-toggle[aria-pressed="true"] { border-color: #ffffff; }
+
+.intro-top { position: relative; }
 
 .question {
-  border-top: 1px solid var(--rule);
-  padding: 1.5rem 0 2rem;
+  border-top: 2px solid var(--navy);
+  padding: 1.75rem 0 2.25rem;
+}
+[data-theme="dark"] .question { border-top-color: var(--rule); }
+
+main > section:first-of-type { border-top: 0; }
+
+.question h3 {
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--median);
 }
 
 .answer {
